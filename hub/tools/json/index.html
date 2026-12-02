@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSON 포맷터 · jun-hub</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236ea8fe' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/hub/css/style.css">
+  <script>
+    // 공통: 테마 적용 (허브에서 저장한 값 그대로)
+    (function () {
+      try {
+        var t = localStorage.getItem("jun-theme");
+        if (!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    .pane { display: grid; gap: 12px; }
+    @media (min-width: 900px) { .pane { grid-template-columns: 1fr 1fr; } }
+    textarea.mono { min-height: 380px; font-size: 13px; line-height: 1.5; resize: vertical; white-space: pre; }
+    .label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; display: flex; justify-content: space-between; }
+    select { width: auto; padding: 6px 10px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/hub/">
+      <span>jun-hub</span><small>/ JSON 포맷터</small>
+    </a>
+    <div class="row">
+      <button id="btn-theme" title="테마 전환" class="icon-btn">◐</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="row" style="margin-bottom:14px;gap:8px;flex-wrap:wrap">
+      <button id="btn-format" class="primary">포맷</button>
+      <button id="btn-minify">압축</button>
+      <button id="btn-sort">키 정렬</button>
+      <select id="indent" title="들여쓰기">
+        <option value="2" selected>2칸</option>
+        <option value="4">4칸</option>
+        <option value="tab">탭</option>
+      </select>
+      <span style="flex:1"></span>
+      <button id="btn-sample">샘플</button>
+      <button id="btn-clear">지우기</button>
+    </div>
+
+    <div class="pane">
+      <div>
+        <div class="label"><span>입력</span><span class="mono">Ctrl+Enter = 포맷</span></div>
+        <textarea id="json-input" class="mono" placeholder='{"여기에": "JSON 붙여넣기"}' spellcheck="false"></textarea>
+      </div>
+      <div>
+        <div class="label"><span>출력</span><span id="json-status" class="status"></span></div>
+        <textarea id="json-output" class="mono" readonly placeholder="결과가 여기에"></textarea>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:12px">
+      <button id="btn-copy" class="primary">결과 복사</button>
+      <span class="muted" style="font-size:13px">모든 처리는 브라우저 안에서. 외부 전송 0.</span>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>

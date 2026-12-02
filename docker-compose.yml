@@ -1,0 +1,9 @@
+services:
+  jun-hub:
+    build: .
+    container_name: jun-hub
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8083:80"
+    environment:
+      - NGINX_ENTRYPOINT_QUIET_LOGS=1
