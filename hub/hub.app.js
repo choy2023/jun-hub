@@ -5,11 +5,8 @@ const html = htm.bind(React.createElement);
 
 // ---------- 아이콘 (인라인 SVG, 외부 아이콘 라이브러리 없음) ----------
 const ICONS = {
-  scan: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>`,
   file: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
   grid: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>`,
-  swap: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
-  palette: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>`,
   user: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
   sun: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`,
   moon: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
@@ -120,7 +117,7 @@ function Hub() {
           </p>
           <div className="row" style=${{ marginTop: 14, gap: 8 }}>
             <span className="badge">${liveCount}/${tools.length} live</span>
-            <span className="badge meta">빌드 0 · 의존성 4 · 서버 전송 0</span>
+            <span className="badge meta">빌드 0 · 의존성 5 · 서버 전송 0</span>
           </div>
         </section>
 
@@ -149,15 +146,15 @@ function Hub() {
         </section>
 
         ${visible.length === 0 && html`
-          <div className="card muted" style=${{ textAlign: "center", marginTop: 20 }}>
-            검색 결과가 없어. "<span className="mono">${query}</span>"
+          <div className="empty muted" style=${{ textAlign: "center", marginTop: 20, padding: 20, border: "1px dashed var(--border)", borderRadius: 12 }}>
+            ${filter === "soon" ? html`준비 중인 도구가 없어. 지금 다 live 야.` : html`검색 결과가 없어. "<span className="mono">${query}</span>"`}
           </div>
         `}
 
         <footer className="muted" style=${{ marginTop: 48, fontSize: 13, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-          <span>HTML · vanilla JS · React(허브만) · 의존성 4개, 빌드 0</span>
+          <span>HTML · vanilla JS · React(허브만) · 의존성 5개, 빌드 0</span>
           <span>
-            <a href="/hub/tools/ocr/">OCR</a> · <a href="/hub/tools/pdf-text/">PDF 글자 추출</a> · <a href="/">CV</a>
+            <a href="/hub/tools/pdf-text/">PDF 글자 추출</a> · <a href="/hub/tools/qr/">QR</a> · <a href="/">CV</a>
           </span>
         </footer>
       </main>
