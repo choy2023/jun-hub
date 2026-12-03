@@ -121,7 +121,7 @@ function Hub() {
           </p>
           <div className="row" style=${{ marginTop: 14, gap: 8 }}>
             <span className="badge">${liveCount}/${tools.length} live</span>
-            <span className="badge meta">빌드 0 · 의존성 3 · 서버 전송 0</span>
+            <span className="badge meta">빌드 0 · 의존성 4 · 서버 전송 0</span>
           </div>
         </section>
 
@@ -155,7 +155,7 @@ function Hub() {
         `}
 
         <footer className="muted" style=${{ marginTop: 48, fontSize: 13, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
-          <span>HTML · vanilla JS · React(허브만) · 의존성 3개, 빌드 0</span>
+          <span>HTML · vanilla JS · React(허브만) · 의존성 4개, 빌드 0</span>
           <span>
             <a href="/hub/tools/ocr/">OCR</a> · <a href="/hub/tools/pdf-text/">PDF 글자 추출</a> · <a href="/">CV</a>
           </span>
