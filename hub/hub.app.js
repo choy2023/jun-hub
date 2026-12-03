@@ -6,7 +6,6 @@ const html = htm.bind(React.createElement);
 // ---------- 아이콘 (인라인 SVG, 외부 아이콘 라이브러리 없음) ----------
 const ICONS = {
   scan: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>`,
-  braces: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>`,
   file: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
   grid: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>`,
   swap: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>`,
@@ -101,10 +100,10 @@ function Hub() {
         <a className="brand" href="./">
           <span style=${{ width: 22, height: 22, color: "var(--accent)", display: "inline-flex" }}>${ICONS.snow}</span>
           <span>jun-hub</span>
-          <small>v0.1</small>
+          <small>v0.2</small>
         </a>
         <div className="row">
-          <a href="https://github.com/choy2023" target="_blank" rel="noopener" title="GitHub" style=${{ width: 20, height: 20, display: "inline-flex", color: "var(--text-dim)" }}>${ICONS.github}</a>
+          <a href="https://github.com/choy2023/jun-hub" target="_blank" rel="noopener" title="GitHub" style=${{ width: 20, height: 20, display: "inline-flex", color: "var(--text-dim)" }}>${ICONS.github}</a>
           <button onClick=${toggleTheme} title="테마 전환" className="icon-btn">
             ${theme === "dark" ? ICONS.sun : ICONS.moon}
           </button>
@@ -131,6 +130,7 @@ function Hub() {
             <input
               id="hub-search"
               type="text"
+              aria-label="도구 검색"
               placeholder="도구 검색... ( / 키 )"
               value=${query}
               onInput=${(e) => setQuery(e.target.value)}
