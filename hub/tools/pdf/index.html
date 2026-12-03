@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF 병합 · 분할 · 회전 · jun-hub</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📑</text></svg>">
+  <link rel="stylesheet" href="/hub/css/style.css">
+  <script>
+    // 첫 페인트 전에 테마 적용 (깜빡임 방지)
+    (function () {
+      try {
+        var t = localStorage.getItem("jun-theme");
+        if (!t) t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    .pane { display: grid; gap: 16px; }
+    @media (min-width: 900px) { .pane { grid-template-columns: 1fr 1fr; align-items: start; } }
+    .label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .dropzone { min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+    .dropzone input { display: none; }
+    #file-input { display: none; }
+    .dropzone .big { font-size: 15px; }
+    .bar { margin-top: 8px; }
+    .status { font-size: 13px; }
+    .doc-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .doc { display: grid; grid-template-columns: 24px 1fr auto; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-soft); }
+    .doc.err { border-color: var(--err); }
+    .doc[draggable="true"] { cursor: grab; }
+    .grip { color: var(--text-dim); font-size: 16px; user-select: none; }
+    .doc-name { font-size: 13px; word-break: break-all; }
+    .doc-meta { font-size: 12px; color: var(--text-dim); margin-top: 2px; font-family: var(--mono); }
+    .keep-row { display: flex; gap: 6px; margin-top: 6px; align-items: center; }
+    .keep-row input { font-size: 12px; padding: 4px 8px; flex: 1; }
+    .keep-row button { padding: 2px 8px; font-size: 13px; }
+    .doc-actions { display: flex; gap: 4px; }
+    .doc-actions button { padding: 4px 8px; font-size: 13px; }
+    .doc-actions .rm { color: var(--text-dim); }
+    .opts { margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .opts summary { cursor: pointer; font-size: 13px; color: var(--text-dim); }
+    .split-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+    .split-row select, .split-row input { width: auto; font-size: 13px; padding: 6px 10px; }
+    .split-row input { width: 140px; }
+    .btns { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .empty { padding: 28px 0; text-align: center; color: var(--text-dim); font-size: 14px; }
+    .hint { font-size: 12px; color: var(--text-dim); margin-top: 12px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <a href="/hub/" class="brand">← jun-hub</a>
+    <div class="row">
+      <span class="badge">PDF 병합 · 분할</span>
+      <button id="btn-theme" title="테마 전환" class="icon-btn">◐</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1>PDF 병합 · 분할 · 회전</h1>
+    <p class="muted">여러 PDF를 하나로, 또는 쪽 단위로 쪼개. 순서는 드래그로. 파일은 브라우저 밖으로 나가지 않아.</p>
+
+    <div class="pane">
+      <div class="card">
+        <div class="label"><span>PDF 파일</span><span class="mono">드래그 · 클릭 · 여러 개</span></div>
+        <div id="drop" class="dropzone" tabindex="0" role="button" aria-label="PDF 파일 선택">
+          <div class="big">PDF를 여기에 놓아</div>
+          <div style="font-size:12px">또는 클릭해서 선택 · 2개 이상이면 순서대로 합쳐져</div>
+        </div>
+        <input id="file-input" type="file" accept="application/pdf,.pdf" multiple>
+        <div class="bar" id="pdf-bar"><i></i></div>
+
+        <details class="opts" open>
+          <summary>분할 옵션</summary>
+          <div class="split-row">
+            <select id="opt-split-mode">
+              <option value="every">N쪽씩</option>
+              <option value="pages">한 쪽씩</option>
+              <option value="ranges">범위로</option>
+            </select>
+            <input id="opt-split-every" type="number" min="1" value="2" title="몇 쪽씩">
+            <input id="opt-split-ranges" type="text" placeholder="예: 1-3,4-6,7-" style="display:none">
+          </div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="label"><span>파일 목록</span><span id="pdf-status" class="status"></span></div>
+        <div id="pdf-list" class="doc-list"><div class="empty">아직 없어.</div></div>
+        <div class="btns">
+          <button id="btn-merge" class="primary" disabled>⬇ 하나로 병합</button>
+          <button id="btn-split" disabled>✂ 분할</button>
+          <button id="btn-clear" disabled>비우기</button>
+        </div>
+        <p class="hint">
+          <b>병합</b>: 목록 순서 그대로. 각 파일의 "쓸 쪽"에 범위(예: <span class="mono">1-3,5</span>)를 넣으면 그 쪽만 가져가.<br>
+          <b>분할</b>: 결과가 여러 개면 ZIP으로.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script src="/hub/vendor/pdf-lib/pdf-lib.min.js"></script>
+  <script src="app.js"></script>
+  <script>
+    (function () {
+      const KEY = "jun-theme";
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        const cur = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = cur;
+        localStorage.setItem(KEY, cur);
+      });
+    })();
+  </script>
+</body>
+</html>

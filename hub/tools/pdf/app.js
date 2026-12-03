@@ -1,0 +1,345 @@
+// PDF 병합 · 자르기 · 순서 · 회전 · 분할 — pdf-lib (MIT). 전부 브라우저 안에서.
+(function () {
+  const { PDFDocument, degrees } = PDFLib;
+  const $ = (id) => document.getElementById(id);
+  const drop = $("drop");
+  const fileInput = $("file-input");
+  const list = $("pdf-list");
+  const status = $("pdf-status");
+  const bar = $("pdf-bar").firstElementChild;
+  const btnMerge = $("btn-merge");
+  const btnSplit = $("btn-split");
+  const btnClear = $("btn-clear");
+  const optSplitMode = $("opt-split-mode");
+  const optSplitRanges = $("opt-split-ranges");
+  const optSplitEvery = $("opt-split-every");
+
+  /** @type {{file:File, name:string, size:number, pages:number, doc?:PDFDocument, error?:string, open?:boolean}[]} */
+  let docs = [];
+
+  function fmtBytes(n) {
+    if (n == null) return "–";
+    if (n < 1024) return n + " B";
+    if (n < 1024 * 1024) return (n / 1024).toFixed(0) + " KB";
+    return (n / 1024 / 1024).toFixed(2) + " MB";
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  }
+  function setBar(p, txt) {
+    bar.style.width = Math.round(p * 100) + "%";
+    if (txt) status.innerHTML = `<span class="muted">${txt}</span>`;
+  }
+  function done(txt) {
+    bar.style.width = "0";
+    status.innerHTML = `<span class="ok">${txt}</span>`;
+  }
+  function fail(txt) {
+    bar.style.width = "0";
+    status.innerHTML = `<span class="err">${txt}</span>`;
+  }
+
+  async function addFiles(files) {
+    const arr = [...files].filter((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
+    if (!arr.length) return;
+    let i = 0;
+    for (const f of arr) {
+      i++;
+      setBar(i / arr.length, `읽는 중… ${i}/${arr.length}`);
+      const d = { file: f, name: f.name, size: f.size, pages: 0, open: false };
+      try {
+        const buf = await f.arrayBuffer();
+        const pdf = await PDFDocument.load(buf, { ignoreEncryption: true });
+        d.doc = pdf;
+        d.pages = pdf.getPageCount();
+        if (d.pages === 0) throw new Error("페이지 없음");
+      } catch (e) {
+        d.error = /encrypt/i.test(e.message) ? "암호 걸림" : "열기 실패";
+      }
+      docs.push(d);
+    }
+    render();
+    done(`${docs.filter((d) => !d.error).length}개 파일 · 총 ${docs.reduce((a, d) => a + (d.pages || 0), 0)}쪽`);
+  }
+
+  // ---------- 페이지 범위 파싱: "1-3,5,7-" → [[1,3],[5,5],[7,N]] ----------
+  function parseRanges(str, n) {
+    const out = [];
+    for (const part of str.split(/[,;\s]+/).filter(Boolean)) {
+      const m = part.match(/^(\d+)?\s*-\s*(\d+)?$/) || part.match(/^(\d+)$/);
+      if (!m) throw new Error(`범위를 이해할 수 없음: "${part}"`);
+      let a = m[1] ? +m[1] : 1;
+      let b = m[2] ? +m[2] : m[1] ? +m[1] : n;
+      if (a < 1 || b > n || a > b) throw new Error(`범위 초과: "${part}" (1~${n})`);
+      out.push([a, b]);
+    }
+    return out;
+  }
+
+  function download(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  // ---------- 병합 (순서 = 목록 순서, 각 파일의 keepRange 가 있으면 그 쪽만) ----------
+  async function merge() {
+    const ready = docs.filter((d) => d.doc && !d.error);
+    if (!ready.length) return;
+    btnMerge.disabled = btnSplit.disabled = true;
+    try {
+      const out = await PDFDocument.create();
+      let total = 0;
+      for (let i = 0; i < ready.length; i++) {
+        setBar(i / ready.length, `복사 중… ${ready[i].name}`);
+        const d = ready[i];
+        let idx = [...Array(d.pages).keys()];
+        const input = list.querySelector(`.keep[data-i="${docs.indexOf(d)}"]`);
+        const row = input && input.closest(".keep-row");
+        const rg = row && row.style.display !== "none" ? input.value.trim() : "";
+        if (rg) {
+          const ranges = parseRanges(rg, d.pages);
+          idx = ranges.flatMap(([a, b]) => [...Array(b - a + 1).keys()].map((k) => a - 1 + k));
+        }
+        const pages = await out.copyPages(d.doc, idx);
+        pages.forEach((p) => out.addPage(p));
+        total += pages.length;
+      }
+      setBar(0.95, "저장 중…");
+      const bytes = await out.save();
+      const name = ready.length === 1 ? ready[0].name.replace(/\.pdf$/i, "") + "-extract.pdf" : "merged-" + ready.length + ".pdf";
+      download(new Blob([bytes], { type: "application/pdf" }), name);
+      done(`병합 완료 · ${total}쪽 · ${fmtBytes(bytes.length)}`);
+    } catch (e) {
+      fail(e.message);
+    } finally {
+      btnMerge.disabled = btnSplit.disabled = false;
+    }
+  }
+
+  // ---------- 분할 ----------
+  async function split() {
+    const ready = docs.filter((d) => d.doc && !d.error);
+    if (!ready.length) return;
+    btnMerge.disabled = btnSplit.disabled = true;
+    try {
+      const mode = optSplitMode.value;
+      const outputs = []; // {name, doc}
+      if (mode === "every") {
+        const every = Math.max(1, parseInt(optSplitEvery.value, 10) || 1);
+        for (const d of ready) {
+          const parts = Math.ceil(d.pages / every);
+          for (let k = 0; k < parts; k++) {
+            const a = k * every, b = Math.min(d.pages, a + every) - 1;
+            const out = await PDFDocument.create();
+            const pages = await out.copyPages(d.doc, [...Array(b - a + 1).keys()].map((i) => a + i));
+            pages.forEach((p) => out.addPage(p));
+            outputs.push({ name: `${d.name.replace(/\.pdf$/i, "")}-part${k + 1}of${parts}.pdf`, doc: out });
+          }
+        }
+      } else if (mode === "pages") {
+        for (const d of ready) {
+          for (let i = 0; i < d.pages; i++) {
+            const out = await PDFDocument.create();
+            const [pg] = await out.copyPages(d.doc, [i]);
+            out.addPage(pg);
+            outputs.push({ name: `${d.name.replace(/\.pdf$/i, "")}-p${i + 1}.pdf`, doc: out });
+          }
+        }
+      } else if (mode === "ranges") {
+        if (ready.length !== 1) throw new Error("범위 분할은 파일 1개만");
+        const d = ready[0];
+        const ranges = parseRanges(optSplitRanges.value, d.pages);
+        for (let k = 0; k < ranges.length; k++) {
+          const [a, b] = ranges[k];
+          const out = await PDFDocument.create();
+          const pages = await out.copyPages(d.doc, [...Array(b - a + 1).keys()].map((i) => a - 1 + i));
+          pages.forEach((p) => out.addPage(p));
+          outputs.push({ name: `${d.name.replace(/\.pdf$/i, "")}-p${a}-${b}.pdf`, doc: out });
+        }
+      }
+      if (outputs.length > 1) {
+        // 여러 파일 → ZIP (STORE, 간단 작성기)
+        const files = [];
+        for (let i = 0; i < outputs.length; i++) {
+          setBar(0.3 + 0.6 * (i / outputs.length), `분할 중… ${i + 1}/${outputs.length}`);
+          files.push({ name: outputs[i].name, data: await outputs[i].doc.save() });
+        }
+        setBar(0.95, "ZIP 묶는 중…");
+        const zip = await zipStore(files);
+        download(zip, `split-${outputs.length}.zip`);
+        done(`분할 완료 · ${outputs.length}개 파일 (ZIP)`);
+      } else if (outputs.length === 1) {
+        const bytes = await outputs[0].doc.save();
+        download(new Blob([bytes], { type: "application/pdf" }), outputs[0].name);
+        done(`분할 완료 · ${outputs[0].name}`);
+      } else {
+        throw new Error("결과 없음");
+      }
+    } catch (e) {
+      fail(e.message);
+    } finally {
+      btnMerge.disabled = btnSplit.disabled = false;
+    }
+  }
+
+  // ---------- 간단 ZIP (method 0 STORE, CRC32) ----------
+  function crc32(u8) {
+    let table = [], c;
+    for (let n = 0; n < 256; n++) {
+      c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      table[n] = c >>> 0;
+    }
+    let crc = 0xffffffff;
+    for (let i = 0; i < u8.length; i++) crc = table[(crc ^ u8[i]) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+  async function zipStore(files) {
+    const enc = new TextEncoder();
+    const parts = [], central = [];
+    let offset = 0;
+    const now = new Date();
+    const t = ((now.getHours() & 0x1f) << 11) | ((now.getMinutes() & 0x3f) << 5) | ((now.getSeconds() / 2) & 0x1f);
+    const dt = (((now.getFullYear() - 1980) & 0x7f) << 9) | (((now.getMonth() + 1) & 0xf) << 5) | (now.getDate() & 0x1f);
+    for (const f of files) {
+      const u8 = f.data instanceof Uint8Array ? f.data : new Uint8Array(f.data);
+      const nb = enc.encode(f.name);
+      const crc = crc32(u8);
+      const h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, 0, true);
+      h.setUint16(12, t, true); h.setUint16(14, dt, true); h.setUint32(14, crc, true);
+      h.setUint32(18, u8.length, true); h.setUint32(22, u8.length, true); h.setUint16(26, nb.length, true);
+      parts.push(new Uint8Array(h.buffer), nb, u8);
+      central.push({ nb, crc, size: u8.length, offset });
+      offset += 30 + nb.length + u8.length;
+    }
+    const cd = offset;
+    for (const c of central) {
+      const h = new DataView(new ArrayBuffer(46));
+      h.setUint32(0, 0x02014b50, true); h.setUint16(4, 20, true); h.setUint16(6, 20, true); h.setUint16(8, 0x0800, true); h.setUint16(10, 0, true);
+      h.setUint16(12, t, true); h.setUint16(14, dt, true); h.setUint32(16, c.crc, true); h.setUint32(20, c.size, true); h.setUint32(24, c.size, true);
+      h.setUint16(28, c.nb.length, true); h.setUint32(42, c.offset, true);
+      parts.push(new Uint8Array(h.buffer), c.nb);
+      offset += 46 + c.nb.length;
+    }
+    const e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, central.length, true); e.setUint16(10, central.length, true);
+    e.setUint32(12, offset - cd, true); e.setUint32(16, cd, true);
+    parts.push(new Uint8Array(e.buffer));
+    return new Blob(parts, { type: "application/zip" });
+  }
+
+  // ---------- 목록 UI (순서 변경 · keep 범위 · 회전 · 제거) ----------
+  function render() {
+    if (!docs.length) {
+      list.innerHTML = '<div class="empty">아직 없어.</div>';
+      btnMerge.disabled = btnSplit.disabled = btnClear.disabled = true;
+      return;
+    }
+    const ok = docs.some((d) => d.doc && !d.error);
+    btnMerge.disabled = btnSplit.disabled = !ok;
+    btnClear.disabled = false;
+    list.innerHTML = docs
+      .map((d, i) => {
+        if (d.error) {
+          return `<div class="doc err"><div class="doc-info"><div class="doc-name">${esc(d.name)}</div><div class="doc-meta">${fmtBytes(d.size)} · <span class="err">${d.error}</span></div></div><button class="rm" data-i="${i}">✕</button></div>`;
+        }
+        return `<div class="doc" data-i="${i}">
+          <div class="grip" title="드래그로 순서 변경">⠿</div>
+          <div class="doc-info">
+            <div class="doc-name">${esc(d.name)}</div>
+            <div class="doc-meta">${d.pages}쪽 · ${fmtBytes(d.size)}</div>
+            <div class="keep-row" ${d.open ? "" : "style=\"display:none\""}>
+              <input class="keep" data-i="${i}" placeholder="쓸 쪽 (예: 1-3,5) — 비우면 전체">
+              <button class="rot" data-i="${i}" data-r="-90" title="왼쪽 90°">↺</button>
+              <button class="rot" data-i="${i}" data-r="90" title="오른쪽 90°">↻</button>
+            </div>
+          </div>
+          <div class="doc-actions">
+            <button class="pg" data-i="${i}" title="페이지 범위 펼치기">⋯</button>
+            <button class="rm" data-i="${i}" title="제거">✕</button>
+          </div>
+        </div>`;
+      })
+      .join("");
+    list.querySelectorAll("button.rm").forEach((b) =>
+      b.addEventListener("click", () => {
+        docs.splice(+b.dataset.i, 1);
+        render();
+      })
+    );
+    list.querySelectorAll("button.pg").forEach((b) =>
+      b.addEventListener("click", () => {
+        const d = docs[+b.dataset.i];
+        d.open = !d.open;
+        render();
+      })
+    );
+    list.querySelectorAll("button.rot").forEach((b) =>
+      b.addEventListener("click", async () => {
+        const d = docs[+b.dataset.i];
+        const r = +b.dataset.r;
+        d.doc.getPages().forEach((p) => p.setRotation(degrees((p.getRotation().angle + r) % 360)));
+        d.name = d.name.replace(/\.pdf$/i, "") + (r > 0 ? "-R" : "-L") + ".pdf";
+        d.pages = d.doc.getPageCount();
+        render();
+        status.innerHTML = `<span class="ok">${esc(d.name)} 전체 ${r > 0 ? "오른쪽" : "왼쪽"} 90° 회전 적용</span>`;
+      })
+    );
+    // 드래그 정렬 (HTML5 DnD)
+    let dragI = null;
+    list.querySelectorAll(".doc").forEach((el) => {
+      el.draggable = true;
+      el.addEventListener("dragstart", () => (dragI = +el.dataset.i));
+      el.addEventListener("dragover", (e) => e.preventDefault());
+      el.addEventListener("drop", (e) => {
+        e.preventDefault();
+        const to = +el.dataset.i;
+        if (dragI == null || dragI === to) return;
+        const [m] = docs.splice(dragI, 1);
+        docs.splice(to, 0, m);
+        render();
+      });
+    });
+  }
+
+  btnMerge.addEventListener("click", merge);
+  btnSplit.addEventListener("click", split);
+  btnClear.addEventListener("click", () => {
+    docs = [];
+    fileInput.value = "";
+    status.innerHTML = "";
+    render();
+  });
+  optSplitMode.addEventListener("change", () => {
+    optSplitRanges.style.display = optSplitMode.value === "ranges" ? "" : "none";
+    optSplitEvery.style.display = optSplitMode.value === "every" ? "" : "none";
+  });
+
+  // ---------- 드롭존 ----------
+  drop.addEventListener("click", () => fileInput.click());
+  drop.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+  fileInput.addEventListener("change", () => addFiles(fileInput.files));
+  ["dragenter", "dragover"].forEach((ev) =>
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      drop.classList.add("over");
+    })
+  );
+  ["dragleave", "drop"].forEach((ev) =>
+    drop.addEventListener(ev, (e) => {
+      e.preventDefault();
+      drop.classList.remove("over");
+    })
+  );
+  drop.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
+})();

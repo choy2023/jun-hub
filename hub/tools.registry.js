@@ -21,6 +21,24 @@ window.JUN_TOOLS = [
     icon: "grid"
   },
   {
+    id: "image",
+    name: "이미지 리사이즈 · 변환",
+    desc: "여러 장 크기 바꾸기·JPG/PNG/WebP 변환·압축. HEIC도 열어. EXIF 자동 제거. 파일은 브라우저 밖으로 나가지 않음.",
+    path: "/hub/tools/image/",
+    status: "live",
+    tags: ["image", "resize", "webp", "heic", "압축"],
+    icon: "image"
+  },
+  {
+    id: "pdf",
+    name: "PDF 병합 · 분할",
+    desc: "여러 PDF 합치기, 쪽 단위로 자르기, 순서·회전. 파일은 브라우저 밖으로 나가지 않음.",
+    path: "/hub/tools/pdf/",
+    status: "live",
+    tags: ["pdf", "merge", "split", "병합"],
+    icon: "file"
+  },
+  {
     id: "cv",
     name: "CV",
     desc: "준의 이력서 사이트.",
