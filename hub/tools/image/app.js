@@ -1,4 +1,5 @@
 // Image resize · compress · convert — Canvas API. HEIC/HEIF is decode-only via heic2any (wasm).
+import { t, onChange as onLangChange } from "/hub/i18n.js";
 (function () {
   const $ = (id) => document.getElementById(id);
   const drop = $("drop");
@@ -21,12 +22,12 @@
   function loadHeic() {
     if (typeof heic2any === "function") return Promise.resolve();
     if (heicLoading) return heicLoading;
-    status.innerHTML = '<span class="muted">HEIC 디코더 불러오는 중… (1.3MB, 처음 한 번)</span>';
+    status.innerHTML = `<span class="muted">${t("image.status.heic", null, "Loading HEIC decoder… (1.3MB, once)")}</span>`;
     heicLoading = new Promise((res, rej) => {
       const s = document.createElement("script");
       s.src = "/hub/vendor/heic/heic2any.min.js";
       s.onload = () => res();
-      s.onerror = () => { heicLoading = null; rej(new Error("HEIC 디코더 로드 실패")); };
+      s.onerror = () => { heicLoading = null; rej(new Error(t("image.err.heicfail", null, "HEIC decoder failed to load"))); };
       document.head.appendChild(s);
     });
     return heicLoading;
@@ -54,7 +55,7 @@
     const img = await new Promise((res, rej) => {
       const i = new Image();
       i.onload = () => res(i);
-      i.onerror = () => rej(new Error("이미지를 열 수 없음"));
+      i.onerror = () => rej(new Error(t("image.err.open", null, "Cannot open image")));
       i.src = url;
     });
     return { img, blob, heic: isHeic };
@@ -63,7 +64,7 @@
   async function addFiles(files) {
     const arr = [...files].filter((f) => /^image\//.test(f.type) || /\.(heic|heif|jxl)$/i.test(f.name));
     if (!arr.length) return;
-    status.innerHTML = `<span class="muted">읽는 중… 0/${arr.length}</span>`;
+    status.innerHTML = `<span class="muted">${t("image.status.reading", { a: 0, b: arr.length }, "Reading {a}/{b}")}</span>`;
     let i = 0;
     for (const f of arr) {
       i++;
@@ -78,7 +79,7 @@
         it.error = e.message;
       }
       items.push(it);
-      status.innerHTML = `<span class="muted">읽는 중… ${i}/${arr.length}</span>`;
+      status.innerHTML = `<span class="muted">${t("image.status.reading", { a: i, b: arr.length }, "Reading {a}/{b}")}</span>`;
     }
     render();
     process();
@@ -126,7 +127,7 @@
         it.error = e.message;
       }
       done++;
-      status.innerHTML = `<span class="ok">처리됨 ${done}/${items.filter((x) => !x.error).length}</span>`;
+      status.innerHTML = `<span class="ok">${t("image.status.done", { a: done, b: items.filter((x) => !x.error).length }, "Processed {a}/{b}")}</span>`;
     }
     render();
   }
@@ -174,7 +175,7 @@
   }
   function render() {
     if (!items.length) {
-      list.innerHTML = "";
+      list.innerHTML = `<div class="empty">${t("image.result.empty", null, "Nothing yet.")}</div>`;
       btnZip.disabled = btnClear.disabled = true;
       return;
     }
@@ -183,7 +184,7 @@
     list.innerHTML = items
       .map((it, i) => {
         if (it.error) {
-          return `<div class="file-row err"><div class="file-info"><div class="file-name">${esc(it.name)}</div><div class="file-meta">${fmtBytes(it.size)} · <span class="err">열기 실패: ${esc(it.error)}</span></div></div></div>`;
+          return `<div class="file-row err"><div class="file-info"><div class="file-name">${esc(it.name)}</div><div class="file-meta">${fmtBytes(it.size)} · <span class="err">${t("image.err.openfail", null, "Failed to open")}: ${esc(it.error)}</span></div></div></div>`;
         }
         const saving = pct(it.size, it.outSize);
         const savingCls = it.outSize && it.outSize < it.size ? "ok" : it.outSize ? "warn" : "";
@@ -195,7 +196,7 @@
           </div>
           <div class="file-actions">
             <button class="dl" data-i="${i}" ${it.blob ? "" : "disabled"}>⬇</button>
-            <button class="rm" data-i="${i}" title="제거">✕</button>
+            <button class="rm" data-i="${i}" title="${t("common.remove", null, "Remove")}">✕</button>
           </div>
         </div>`;
       })
@@ -313,7 +314,7 @@
     const ready = items.filter((it) => it.blob);
     if (!ready.length) return;
     btnZip.disabled = true;
-    status.innerHTML = '<span class="muted">ZIP 생성 중…</span>';
+    status.innerHTML = `<span class="muted">${t("image.status.zipping", null, "Building ZIP…")}</span>`;
     try {
       const files = [];
       const used = new Set();
@@ -331,7 +332,7 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-      status.innerHTML = `<span class="ok">ZIP ${ready.length}장 · ${fmtBytes(zip.size)}</span>`;
+      status.innerHTML = `<span class="ok">${t("image.status.zip", { n: ready.length, size: fmtBytes(zip.size) }, "ZIP · {n} files · {size}")}</span>`;
     } catch (e) {
       status.innerHTML = `<span class="err">${e.message}</span>`;
     } finally {
@@ -379,6 +380,9 @@
     if (on) syncLock();
     process();
   });
+
+  // ---------- language change → refresh dynamic UI ----------
+  onLangChange(() => render());
 
   // ---------- dropzone ----------
   drop.addEventListener("click", () => fileInput.click());

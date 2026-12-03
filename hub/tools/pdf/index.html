@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PDF · jun-hub</title>
+  <title data-i18n="pdf.title" data-i18n-en="PDF · jun-hub">PDF · jun-hub</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📑</text></svg>">
   <link rel="stylesheet" href="/hub/css/style.css">
   <script>
@@ -27,7 +27,7 @@
     .tabpanel { display: none; }
     .tabpanel.active { display: block; }
     .dropzone { min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
-    .dropzone input, #file-input, #m-file-input { display: none; }
+    #file-input, #m-file-input { display: none; }
     .dropzone .big { font-size: 15px; }
     .bar { margin-top: 8px; }
     .stats { display: flex; gap: 18px; margin-top: 12px; font-size: 13px; flex-wrap: wrap; }
@@ -63,66 +63,66 @@
 </head>
 <body>
   <header class="top">
-    <a href="/hub/" class="brand">← jun-hub</a>
+    <a href="/hub/" class="brand" data-i18n="common.back">← jun-hub</a>
     <div class="row">
-      <span class="badge">PDF</span>
-      <button id="btn-theme" title="테마 전환" class="icon-btn">◐</button>
+      <span class="badge" data-i18n="pdf.badge">PDF</span>
+      <span data-lang-switch></span>
+      <button id="btn-theme" data-i18n-title="theme.toggle" data-i18n-title-en="Toggle theme" title="Toggle theme" class="icon-btn">◐</button>
     </div>
   </header>
 
   <main class="container">
-    <h1>PDF</h1>
-    <p class="muted">글자 추출 (TXT·Word) · 병합 · 분할 · 회전. 파일은 브라우저 밖으로 나가지 않아.</p>
+    <h1 data-i18n="pdf.h1">PDF</h1>
+    <p class="muted" data-i18n="pdf.sub">Text extraction (TXT · Word) · merge · split · rotate. Files never leave the browser.</p>
 
     <div class="tabs" role="tablist">
-      <button class="tab active" data-tab="text" role="tab" aria-selected="true">글자 추출</button>
-      <button class="tab" data-tab="merge" role="tab" aria-selected="false">병합 · 분할</button>
+      <button class="tab active" data-tab="text" role="tab" aria-selected="true" data-i18n="pdf.tab.text">Extract text</button>
+      <button class="tab" data-tab="merge" role="tab" aria-selected="false" data-i18n="pdf.tab.merge">Merge · Split</button>
     </div>
 
     <!-- ================= text extraction ================= -->
     <section class="tabpanel active" data-panel="text">
       <div class="pane">
         <div class="card">
-          <div class="label"><span>PDF 파일</span><span class="mono">드래그 · 클릭</span></div>
-          <div id="drop" class="dropzone" tabindex="0" role="button" aria-label="PDF 파일 선택">
+          <div class="label"><span data-i18n="pdf.text.drop.label">PDF file</span><span class="mono" data-i18n="pdf.text.drop.hint">drag · click</span></div>
+          <div id="drop" class="dropzone" tabindex="0" role="button" data-i18n-aria="pdf.text.drop.aria" data-i18n-aria-en="Select a PDF file" aria-label="Select a PDF file">
             <div id="preview-empty">
               <div style="font-size:28px;margin-bottom:6px">📄</div>
-              <div>PDF를 여기에 놓거나 클릭해서 선택</div>
-              <div class="mono" style="font-size:12px;margin-top:6px">텍스트 레이어가 있는 PDF만</div>
+              <div data-i18n="pdf.text.drop.empty">Drop a PDF here or click to choose</div>
+              <div class="mono" style="font-size:12px;margin-top:6px" data-i18n="pdf.text.drop.only">Text-layer PDFs only</div>
             </div>
             <div id="preview"></div>
           </div>
           <input id="file-input" type="file" accept="application/pdf,.pdf">
 
-          <div class="label" style="margin-top:12px"><span>진행</span><span id="pdf-status" class="status"></span></div>
+          <div class="label" style="margin-top:12px"><span data-i18n="pdf.text.progress">Progress</span><span id="pdf-status" class="status"></span></div>
           <div class="bar" id="pdf-bar"><i></i></div>
 
           <div class="stats">
-            <div><span class="stat-label">페이지</span><span class="stat" id="stat-pages">–</span></div>
-            <div><span class="stat-label">글자</span><span class="stat" id="stat-chars">–</span></div>
-            <div><span class="stat-label">문단</span><span class="stat" id="stat-paras">–</span></div>
+            <div><span class="stat-label" data-i18n="pdf.text.stat.pages">Pages</span><span class="stat" id="stat-pages">–</span></div>
+            <div><span class="stat-label" data-i18n="pdf.text.stat.chars">Chars</span><span class="stat" id="stat-chars">–</span></div>
+            <div><span class="stat-label" data-i18n="pdf.text.stat.paras">Paragraphs</span><span class="stat" id="stat-paras">–</span></div>
           </div>
 
           <details class="opts" open>
-            <summary>옵션</summary>
-            <label><input type="checkbox" id="opt-paragraphs" checked> 문단 복원 — 줄을 문단으로 묶기 (끄면 한 줄씩)</label>
-            <label><input type="checkbox" id="opt-pages" checked> 페이지 구분 — TXT: <code>--- 3쪽 ---</code> · Word: 페이지 나눔</label>
-            <label><input type="checkbox" id="opt-hyphen" checked> 하이픈 합치기 — <code>pro-</code>+<code>gram</code> → <code>program</code></label>
+            <summary data-i18n="pdf.text.opt.title">Options</summary>
+            <label><input type="checkbox" id="opt-paragraphs" checked> <span data-i18n="pdf.text.opt.paragraphs">Rebuild paragraphs — group lines into paragraphs (off = one line each)</span></label>
+            <label><input type="checkbox" id="opt-pages" checked> <span data-i18n-html="pdf.text.opt.pages">Mark pages — TXT: <code>--- page 3 ---</code> · Word: page break</span></label>
+            <label><input type="checkbox" id="opt-hyphen" checked> <span data-i18n-html="pdf.text.opt.hyphen">Join hyphenation — <code>pro-</code>+<code>gram</code> → <code>program</code></span></label>
           </details>
 
           <div class="row" style="gap:10px; margin-top:16px">
-            <button id="btn-txt" class="primary" disabled>⬇ TXT</button>
-            <button id="btn-docx" class="primary" disabled>⬇ Word (.docx)</button>
+            <button id="btn-txt" class="primary" disabled data-i18n="pdf.text.btn.txt">⬇ TXT</button>
+            <button id="btn-docx" class="primary" disabled data-i18n="pdf.text.btn.docx">⬇ Word (.docx)</button>
           </div>
           <div class="lazy" id="text-lazy"></div>
         </div>
 
         <div class="card">
-          <div class="label"><span>미리보기</span><span class="mono">첫 쪽 앞부분</span></div>
+          <div class="label"><span data-i18n="pdf.text.preview.label">Preview</span><span class="mono" data-i18n="pdf.text.preview.hint">start of first page</span></div>
           <pre id="sample-text" class="output mono"></pre>
-          <p class="muted" style="font-size:12px;margin-top:10px">
-            텍스트 레이어가 있는 PDF만. 표·이미지·서식은 안 가져오고 글자만.
-            문단 복원은 줄 간격·들여쓰기 기준이라 레이아웃에 따라 달라질 수 있음.
+          <p class="muted" style="font-size:12px;margin-top:10px" data-i18n="pdf.text.preview.note">
+            Text-layer PDFs only. Tables, images and formatting are not captured — just the characters. Paragraph detection uses line spacing and indentation, so results vary by layout.
           </p>
         </div>
       </div>
@@ -132,94 +132,87 @@
     <section class="tabpanel" data-panel="merge">
       <div class="pane">
         <div class="card">
-          <div class="label"><span>PDF 파일</span><span class="mono">드래그 · 클릭 · 여러 개</span></div>
-          <div id="m-drop" class="dropzone" tabindex="0" role="button" aria-label="PDF 파일 선택">
-            <div class="big">PDF를 여기에 놓아</div>
-            <div style="font-size:12px">2개 이상이면 순서대로 합쳐져</div>
+          <div class="label"><span data-i18n="pdf.merge.drop.label">PDF files</span><span class="mono" data-i18n="pdf.merge.drop.hint">drag · click · multiple</span></div>
+          <div id="m-drop" class="dropzone" tabindex="0" role="button" data-i18n-aria="pdf.merge.drop.aria" data-i18n-aria-en="Select PDF files" aria-label="Select PDF files">
+            <div class="big" data-i18n="pdf.merge.drop.big">Drop PDFs here</div>
+            <div style="font-size:12px" data-i18n="pdf.merge.drop.sub">Two or more are merged in list order</div>
           </div>
           <input id="m-file-input" type="file" accept="application/pdf,.pdf" multiple>
           <div class="bar" id="m-pdf-bar"><i></i></div>
 
           <details class="opts" open>
-            <summary>분할 옵션</summary>
+            <summary data-i18n="pdf.merge.opt.title">Split options</summary>
             <div class="split-row">
               <select id="m-opt-split-mode">
-                <option value="every">N쪽씩</option>
-                <option value="pages">한 쪽씩</option>
-                <option value="ranges">범위로</option>
+                <option value="every" data-i18n="pdf.merge.opt.every">Every N pages</option>
+                <option value="pages" data-i18n="pdf.merge.opt.pages">One page each</option>
+                <option value="ranges" data-i18n="pdf.merge.opt.ranges">By range</option>
               </select>
-              <input id="m-opt-split-every" type="number" min="1" value="2" title="몇 쪽씩">
-              <input id="m-opt-split-ranges" type="text" placeholder="예: 1-3,4-6,7-" style="display:none">
+              <input id="m-opt-split-every" type="number" min="1" value="2" data-i18n-title="pdf.merge.opt.every.n" data-i18n-title-en="pages per file" title="pages per file">
+              <input id="m-opt-split-ranges" type="text" data-i18n-ph="pdf.merge.opt.ranges.ph" data-i18n-ph-en="e.g. 1-3,4-6,7-" placeholder="e.g. 1-3,4-6,7-" style="display:none">
             </div>
           </details>
           <div class="lazy" id="merge-lazy"></div>
         </div>
 
         <div class="card">
-          <div class="label"><span>파일 목록</span><span id="m-pdf-status" class="status"></span></div>
-          <div id="m-pdf-list" class="doc-list"><div class="empty">아직 없어.</div></div>
+          <div class="label"><span data-i18n="pdf.merge.list.label">File list</span><span id="m-pdf-status" class="status"></span></div>
+          <div id="m-pdf-list" class="doc-list"><div class="empty" data-i18n="pdf.merge.list.empty">Nothing yet.</div></div>
           <div class="btns">
-            <button id="m-btn-merge" class="primary" disabled>⬇ 하나로 병합</button>
-            <button id="m-btn-split" disabled>✂ 분할</button>
-            <button id="m-btn-clear" disabled>비우기</button>
+            <button id="m-btn-merge" class="primary" disabled data-i18n="pdf.merge.btn.merge">⬇ Merge into one</button>
+            <button id="m-btn-split" disabled data-i18n="pdf.merge.btn.split">✂ Split</button>
+            <button id="m-btn-clear" disabled data-i18n="common.clear">Clear</button>
           </div>
-          <p class="hint">
-            <b>병합</b>: 목록 순서 그대로. 각 파일의 ⋯ 를 열고 "쓸 쪽"에 범위(예: <span class="mono">1-3,5</span>)를 넣으면 그 쪽만 가져가. ↺↻ 로 회전.<br>
-            <b>분할</b>: 결과가 여러 개면 ZIP으로.
+          <p class="hint" data-i18n-html="pdf.merge.hint">
+            <b>Merge</b>: list order. Open ⋯ on a file and type a range (e.g. <span class="mono">1-3,5</span>) to take only those pages. ↺↻ rotates.<br>
+            <b>Split</b>: multiple outputs are zipped.
           </p>
         </div>
       </div>
     </section>
   </main>
 
-  <script>
-    (function () {
-      const KEY = "jun-theme";
-      document.getElementById("btn-theme").addEventListener("click", () => {
-        const cur = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-        document.documentElement.dataset.theme = cur;
-        localStorage.setItem(KEY, cur);
-      });
-
-      // ---- tabs + lazy script loading (each library loads only when its tab is first opened) ----
-      const loaded = {};
-      const loaders = {
-        text: async () => {
-          document.getElementById("text-lazy").textContent = "pdfjs · docx 불러오는 중… (처음 한 번)";
-          // docx (UMD, 240KB gz) → global. text.js is ESM (imports pdfjs).
-          await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/hub/vendor/docx.iife.js"; s.onload = res; s.onerror = () => rej(new Error("docx 로드 실패")); document.head.appendChild(s); });
-          await import("./text.js");
-          document.getElementById("text-lazy").textContent = "";
-        },
-        merge: async () => {
-          document.getElementById("merge-lazy").textContent = "pdf-lib 불러오는 중… (처음 한 번)";
-          await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/hub/vendor/pdf-lib/pdf-lib.min.js"; s.onload = res; s.onerror = () => rej(new Error("pdf-lib 로드 실패")); document.head.appendChild(s); });
-          await import("./merge.js");
-          document.getElementById("merge-lazy").textContent = "";
-        },
-      };
-      function load(name) {
-        if (!loaded[name]) {
-          loaded[name] = loaders[name]().catch((e) => {
-            delete loaded[name];
-            document.getElementById(name + "-lazy").textContent = "⚠ " + e.message;
-          });
-        }
-        return loaded[name];
+  <script type="module">
+    import { t } from "/hub/i18n.js";
+    // ---- tabs + lazy script loading (each library loads only when its tab is first opened) ----
+    const loaded = {};
+    const loaders = {
+      text: async () => {
+        document.getElementById("text-lazy").textContent = t("pdf.text.lazy", null, "Loading pdfjs · docx… (once)");
+        // docx (UMD, 240KB gz) → global. text.js is ESM (imports pdfjs).
+        await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/hub/vendor/docx.iife.js"; s.onload = res; s.onerror = () => rej(new Error("docx load failed")); document.head.appendChild(s); });
+        await import("./text.js");
+        document.getElementById("text-lazy").textContent = "";
+      },
+      merge: async () => {
+        document.getElementById("merge-lazy").textContent = t("pdf.merge.lazy", null, "Loading pdf-lib… (once)");
+        await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/hub/vendor/pdf-lib/pdf-lib.min.js"; s.onload = res; s.onerror = () => rej(new Error("pdf-lib load failed")); document.head.appendChild(s); });
+        await import("./merge.js");
+        document.getElementById("merge-lazy").textContent = "";
+      },
+    };
+    function load(name) {
+      if (!loaded[name]) {
+        loaded[name] = loaders[name]().catch((e) => {
+          delete loaded[name];
+          document.getElementById(name + "-lazy").textContent = "⚠ " + e.message;
+        });
       }
-      const tabs = document.querySelectorAll(".tab");
-      const panels = document.querySelectorAll(".tabpanel");
-      function show(name, push) {
-        tabs.forEach((t) => { const on = t.dataset.tab === name; t.classList.toggle("active", on); t.setAttribute("aria-selected", on); });
-        panels.forEach((p) => p.classList.toggle("active", p.dataset.panel === name));
-        load(name);
-        if (push) history.replaceState(null, "", name === "text" ? "/hub/tools/pdf/" : "/hub/tools/pdf/?tab=merge");
-      }
-      tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab, true)));
-      // Deep link: ?tab=merge opens the merge tab directly
-      const q = new URLSearchParams(location.search).get("tab");
-      show(q === "merge" ? "merge" : "text", false);
-    })();
+      return loaded[name];
+    }
+    const tabs = document.querySelectorAll(".tab");
+    const panels = document.querySelectorAll(".tabpanel");
+    function show(name, push) {
+      tabs.forEach((tab) => { const on = tab.dataset.tab === name; tab.classList.toggle("active", on); tab.setAttribute("aria-selected", on); });
+      panels.forEach((p) => p.classList.toggle("active", p.dataset.panel === name));
+      load(name);
+      if (push) history.replaceState(null, "", name === "text" ? "/hub/tools/pdf/" : "/hub/tools/pdf/?tab=merge");
+    }
+    tabs.forEach((tab) => tab.addEventListener("click", () => show(tab.dataset.tab, true)));
+    // Deep link: ?tab=merge opens the merge tab directly
+    const q = new URLSearchParams(location.search).get("tab");
+    show(q === "merge" ? "merge" : "text", false);
   </script>
+  <script type="module" src="/hub/tool-common.js"></script>
 </body>
 </html>

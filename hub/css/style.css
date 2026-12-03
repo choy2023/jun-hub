@@ -147,3 +147,13 @@ progress-bar, .bar {
   background: var(--accent);
   transition: width 0.2s;
 }
+
+/* ---------- language switcher (shared) ---------- */
+.lang-sw { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-soft); }
+.lang-sw-btn {
+  background: transparent; border: none; border-radius: 6px; padding: 4px 8px; margin: 0;
+  font-size: 12px; line-height: 1.2; color: var(--text-dim); cursor: pointer; box-shadow: none;
+}
+.lang-sw-btn:hover { color: var(--text); background: var(--bg); border-color: transparent; }
+.lang-sw-btn[aria-pressed="true"] { color: var(--text); background: var(--bg); font-weight: 600; }
+.lang-sw-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

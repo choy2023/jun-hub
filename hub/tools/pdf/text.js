@@ -1,4 +1,5 @@
 // PDF text extraction — pdfjs-dist (text layer) + docx (Word output). Everything runs in the browser.
+import { t } from "/hub/i18n.js";
 import * as pdfjsLib from "/hub/vendor/pdfjs/pdf.min.mjs";
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
 
@@ -139,12 +140,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
   async function load(file) {
     reset();
     if (!file || !/\.pdf$/i.test(file.name)) {
-      setStatus("err", "PDF 파일만 가능해");
+      setStatus("err", t("pdf.text.status.onlypdf", null, "PDF files only"));
       return;
     }
     document.getElementById("preview-empty").style.display = "none";
     preview.innerHTML = `<div class="file-chip">${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB</div>`;
-    setStatus("", "읽는 중...");
+    setStatus("", t("pdf.text.status.reading", null, "Reading…"));
     try {
       const buf = await file.arrayBuffer();
       const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
@@ -163,21 +164,21 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
       }
       doc.destroy();
       if (totalChars === 0) {
-        setStatus("err", "텍스트 레이어가 없어 (스캔 PDF). OCR 도구를 써야 해");
+        setStatus("err", t("pdf.text.status.scanned", null, "No text layer — this looks like a scanned PDF"));
         return;
       }
       current = { name: file.name, pages, totalChars, emptyPages };
       const opts = readOpts();
       const paras = buildOutput(current, opts);
-      statPages.textContent = `${num}쪽` + (emptyPages ? ` (${emptyPages}쪽 비어있음)` : "");
-      statChars.textContent = fmtInt(totalChars) + "자";
-      statParas.textContent = fmtInt(paras.reduce((n, p) => n + p.paragraphs.length, 0)) + "문단";
+      statPages.textContent = t("pdf.text.stat.npages", { n: num }, "{n}p") + (emptyPages ? t("pdf.text.stat.empty", { n: emptyPages }, " ({n} empty)") : "");
+      statChars.textContent = t("pdf.text.stat.nchars", { n: fmtInt(totalChars) }, "{n}");
+      statParas.textContent = t("pdf.text.stat.nparas", { n: fmtInt(paras.reduce((n, p) => n + p.paragraphs.length, 0)) }, "{n}");
       renderSample(current, opts);
       btnTxt.disabled = btnDocx.disabled = false;
-      setStatus("ok", `완료 · ${fmtInt(totalChars)}자` + (emptyPages ? ` · ${emptyPages}쪽은 글자 없음(이미지)` : ""));
+      setStatus("ok", t("pdf.text.status.done", { n: fmtInt(totalChars) }, "Done · {n} chars") + (emptyPages ? t("pdf.text.status.emptyimg", { n: emptyPages }, " · {n}p image-only") : ""));
     } catch (e) {
       console.error(e);
-      setStatus("err", "실패: " + (e && e.message ? e.message : e));
+      setStatus("err", t("common.failed", null, "Failed") + ": " + (e && e.message ? e.message : e));
     }
   }
 
@@ -212,7 +213,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
   function toTxt(cur, opts) {
     const pages = buildOutput(cur, opts);
     return pages
-      .map((p) => (opts.pageBreaks ? `--- ${p.num}쪽 ---\n` : "") + p.paragraphs.join("\n\n"))
+      .map((p) => (opts.pageBreaks ? t("pdf.text.pagebreak", { n: p.num }, "--- page {n} ---") + "\n" : "") + p.paragraphs.join("\n\n"))
       .join("\n\n");
   }
 
@@ -284,7 +285,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
       if (!current) return;
       const opts = readOpts();
       const paras = buildOutput(current, opts);
-      statParas.textContent = fmtInt(paras.reduce((n, p) => n + p.paragraphs.length, 0)) + "문단";
+      statParas.textContent = t("pdf.text.stat.nparas", { n: fmtInt(paras.reduce((n, p) => n + p.paragraphs.length, 0)) }, "{n}");
       renderSample(current, opts);
     })
   );
@@ -297,14 +298,14 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
   btnDocx.addEventListener("click", async () => {
     if (!current) return;
     btnDocx.disabled = true;
-    setStatus("", "Word 생성 중...");
+    setStatus("", t("pdf.text.status.wording", null, "Building Word…"));
     try {
       const blob = await toDocx(current, readOpts());
       download(blob, baseName(current.name) + ".docx");
-      setStatus("ok", "완료 · Word 다운로드");
+      setStatus("ok", t("pdf.text.status.worddone", null, "Done · Word downloaded"));
     } catch (e) {
       console.error(e);
-      setStatus("err", "Word 생성 실패: " + (e && e.message ? e.message : e));
+      setStatus("err", t("pdf.text.status.wordfail", null, "Word build failed") + ": " + (e && e.message ? e.message : e));
     } finally {
       btnDocx.disabled = false;
     }

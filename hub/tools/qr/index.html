@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>QR 코드 생성 · jun-hub</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236ea8fe' stroke-width='2'%3E%3Crect x='3' y='3' width='7' height='7'/%3E%3Crect x='14' y='3' width='7' height='7'/%3E%3Crect x='3' y='14' width='7' height='7'/%3E%3Crect x='14' y='14' width='3' height='3'/%3E%3Crect x='18' y='14' width='3' height='3'/%3E%3Crect x='14' y='18' width='3' height='3'/%3E%3C/svg%3E">
+  <title data-i18n="qr.title" data-i18n-en="QR Code Generator · jun-hub">QR Code Generator · jun-hub</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>▦</text></svg>">
   <link rel="stylesheet" href="/hub/css/style.css">
   <script>
     // Apply the saved/system theme before first paint (prevents FOUC)
@@ -20,16 +20,14 @@
     .pane { display: grid; gap: 16px; }
     @media (min-width: 900px) { .pane { grid-template-columns: 1fr 1fr; align-items: start; } }
     .label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
-    .tab { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 8px 12px; color: var(--text-dim); margin-bottom: -1px; }
+    .tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .tab { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 14px; color: var(--text-dim); margin-bottom: -1px; font-size: 14px; }
     .tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
     .tab:hover { border-color: transparent; border-bottom-color: var(--accent); }
-    .hidden { display: none !important; }
-    textarea { min-height: 96px; font-size: 14px; line-height: 1.5; resize: vertical; }
-    .field { margin-bottom: 10px; }
-    .field label { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
-    .field input, .field select { font-size: 14px; }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pane-input.hidden { display: none; }
+    textarea { width: 100%; min-height: 110px; resize: vertical; font-size: 14px; padding: 10px 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-dim); margin-bottom: 10px; flex: 1; }
+    .row2 { display: flex; gap: 10px; }
     .opts { margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
     .opts summary { cursor: pointer; font-size: 13px; color: var(--text-dim); }
     .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin-top: 10px; }
@@ -50,73 +48,78 @@
 </head>
 <body>
   <header class="top">
-    <a href="/hub/" class="brand">← jun-hub</a>
+    <a href="/hub/" class="brand" data-i18n="common.back">← jun-hub</a>
     <div class="row">
-      <span class="badge">QR 코드 생성</span>
-      <button id="btn-theme" title="테마 전환" class="icon-btn">◐</button>
+      <span class="badge" data-i18n="qr.badge">QR</span>
+      <span data-lang-switch></span>
+      <button id="btn-theme" data-i18n-title="theme.toggle" data-i18n-title-en="Toggle theme" title="Toggle theme" class="icon-btn">◐</button>
     </div>
   </header>
 
   <main class="container">
-    <h1>QR 코드 생성</h1>
-    <p class="muted">URL·텍스트·Wi-Fi·연락처를 QR로. <b>SVG</b>(벡터)와 <b>PNG</b>로 저장. 생성도 브라우저 안에서.</p>
+    <h1 data-i18n="qr.h1">QR Code Generator</h1>
+    <p class="muted" data-i18n-html="qr.sub">Turn text, a URL, Wi-Fi or a contact into a QR code. Save as <b>SVG</b> (vector) or <b>PNG</b>. Generated entirely in your browser.</p>
 
     <div class="pane">
       <div class="card">
         <div class="tabs" role="tablist">
-          <button class="tab active" data-mode="text" role="tab">텍스트 / URL</button>
-          <button class="tab" data-mode="wifi" role="tab">Wi-Fi</button>
-          <button class="tab" data-mode="vcard" role="tab">연락처</button>
+          <button class="tab active" data-mode="text" role="tab" data-i18n="qr.tab.text">Text / URL</button>
+          <button class="tab" data-mode="wifi" role="tab" data-i18n="qr.tab.wifi">Wi-Fi</button>
+          <button class="tab" data-mode="vcard" role="tab" data-i18n="qr.tab.vcard">Contact</button>
         </div>
 
         <div class="pane-input" data-mode="text">
-          <textarea id="qr-input" placeholder="https://example.com 또는 아무 텍스트" spellcheck="false"></textarea>
-          <div class="muted" style="font-size:12px;margin-top:6px">도메인만 쓰면 https:// 를 자동으로 붙여.</div>
+          <textarea id="qr-input" data-i18n-ph="qr.input.ph" data-i18n-ph-en="https://example.com or any text" placeholder="https://example.com or any text" spellcheck="false"></textarea>
+          <div class="muted" style="font-size:12px;margin-top:6px" data-i18n="qr.input.hint">If it looks like a domain, https:// is added automatically.</div>
         </div>
 
         <div class="pane-input hidden" data-mode="wifi">
-          <div class="field"><label for="wifi-ssid">네트워크 이름 (SSID)</label><input id="wifi-ssid" type="text" placeholder="MyHomeWiFi"></div>
+          <div class="field"><label for="wifi-ssid" data-i18n="qr.wifi.ssid">Network name (SSID)</label><input id="wifi-ssid" type="text" placeholder="MyHomeWiFi"></div>
           <div class="row2">
-            <div class="field"><label for="wifi-enc">보안</label>
-              <select id="wifi-enc"><option value="WPA">WPA / WPA2 / WPA3</option><option value="WEP">WEP</option><option value="nopass">없음</option></select>
+            <div class="field"><label for="wifi-enc" data-i18n="qr.wifi.enc">Security</label>
+              <select id="wifi-enc">
+                <option value="WPA">WPA / WPA2 / WPA3</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass" data-i18n="qr.wifi.nopass">None</option>
+              </select>
             </div>
-            <div class="field"><label for="wifi-pass">비밀번호</label><input id="wifi-pass" type="text" placeholder="8자 이상"></div>
+            <div class="field"><label for="wifi-pass" data-i18n="qr.wifi.pass">Password</label><input id="wifi-pass" type="text" data-i18n-ph="qr.wifi.pass.ph" data-i18n-ph-en="8+ characters" placeholder="8+ characters"></div>
           </div>
-          <label class="check"><input type="checkbox" id="wifi-hidden"> 숨겨진 네트워크</label>
+          <label class="check"><input type="checkbox" id="wifi-hidden"> <span data-i18n="qr.wifi.hidden">Hidden network</span></label>
         </div>
 
         <div class="pane-input hidden" data-mode="vcard">
           <div class="row2">
-            <div class="field"><label for="vc-name">이름 *</label><input id="vc-name" type="text" placeholder="최연준"></div>
-            <div class="field"><label for="vc-org">회사</label><input id="vc-org" type="text" placeholder="회사명"></div>
+            <div class="field"><label for="vc-name" data-i18n="qr.vcard.name">Name *</label><input id="vc-name" type="text" placeholder="Jane Doe"></div>
+            <div class="field"><label for="vc-org" data-i18n="qr.vcard.org">Company</label><input id="vc-org" type="text" data-i18n-ph="qr.vcard.org.ph" data-i18n-ph-en="Company" placeholder="Company"></div>
           </div>
           <div class="row2">
-            <div class="field"><label for="vc-phone">전화</label><input id="vc-phone" type="tel" placeholder="+64 21 ..."></div>
-            <div class="field"><label for="vc-email">이메일</label><input id="vc-email" type="email" placeholder="name@example.com"></div>
+            <div class="field"><label for="vc-phone" data-i18n="qr.vcard.phone">Phone</label><input id="vc-phone" type="tel" placeholder="+64 21 ..."></div>
+            <div class="field"><label for="vc-email" data-i18n="qr.vcard.email">Email</label><input id="vc-email" type="email" placeholder="name@example.com"></div>
           </div>
-          <div class="field"><label for="vc-url">웹사이트</label><input id="vc-url" type="url" placeholder="https://"></div>
+          <div class="field"><label for="vc-url" data-i18n="qr.vcard.url">Website</label><input id="vc-url" type="url" placeholder="https://"></div>
         </div>
 
         <details class="opts" open>
-          <summary>옵션</summary>
+          <summary data-i18n="qr.opt.title">Options</summary>
           <div class="opt-grid">
-            <label>오류 수정 레벨
+            <label><span data-i18n="qr.opt.ec">Error correction</span>
               <select id="opt-ec">
-                <option value="L">L — 작은 크기 (7%)</option>
-                <option value="M" selected>M — 균형 (15%)</option>
-                <option value="Q">Q — 견고 (25%)</option>
-                <option value="H">H — 최대 (30%)</option>
+                <option value="L">L — small (7%)</option>
+                <option value="M" selected>M — balanced (15%)</option>
+                <option value="Q">Q — robust (25%)</option>
+                <option value="H">H — max (30%)</option>
               </select>
             </label>
-            <label>미리보기 크기 <span class="val" id="opt-size-val">280px</span>
+            <label><span data-i18n="qr.opt.size">Preview size</span> <span class="val" id="opt-size-val">280px</span>
               <input type="range" id="opt-size" min="160" max="480" step="20" value="280">
             </label>
-            <label>앞색 <input type="color" id="opt-fg" value="#1a1d23"></label>
-            <label>배경색 <input type="color" id="opt-bg" value="#ffffff"></label>
-            <label>여백 <span class="val" id="opt-margin-val">3 칸</span>
+            <label><span data-i18n="qr.opt.fg">Foreground</span> <input type="color" id="opt-fg" value="#1a1d23"></label>
+            <label><span data-i18n="qr.opt.bg">Background</span> <input type="color" id="opt-bg" value="#ffffff"></label>
+            <label><span data-i18n="qr.opt.margin">Quiet zone</span> <span class="val" id="opt-margin-val">3</span>
               <input type="range" id="opt-margin" min="0" max="6" step="1" value="3">
             </label>
-            <label>모서리 둥글기 <span class="val" id="opt-round-val">0%</span>
+            <label><span data-i18n="qr.opt.radius">Corner radius</span> <span class="val" id="opt-round-val">0%</span>
               <input type="range" id="opt-round" min="0" max="0.5" step="0.05" value="0">
             </label>
           </div>
@@ -124,44 +127,29 @@
       </div>
 
       <div class="card">
-        <div class="label"><span>미리보기</span><span class="mono">실시간</span></div>
+        <div class="label"><span data-i18n="qr.out.preview">Preview</span><span class="mono" data-i18n="qr.out.live">live</span></div>
         <div class="qr-stage">
           <div id="qr-preview"></div>
           <div class="stats">
-            <div><span class="stat-label">크기</span><span class="stat" id="stat-size">–</span></div>
-            <div><span class="stat-label">복구</span><span class="stat" id="stat-ec">–</span></div>
+            <div><span class="stat-label" data-i18n="qr.out.size">Size</span><span class="stat" id="stat-size">–</span></div>
+            <div><span class="stat-label" data-i18n="qr.out.ec">Correction</span><span class="stat" id="stat-ec">–</span></div>
           </div>
           <div id="qr-status" class="status"></div>
           <div class="btns">
-            <button id="btn-svg" class="primary" disabled>⬇ SVG</button>
-            <button id="btn-png" class="primary" disabled>⬇ PNG (2048px)</button>
-            <button id="btn-copy" disabled>📋 이미지 복사</button>
+            <button id="btn-svg" class="primary" disabled data-i18n="qr.out.svg">⬇ SVG</button>
+            <button id="btn-png" class="primary" disabled data-i18n="qr.out.png">⬇ PNG (2048px)</button>
+            <button id="btn-copy" disabled data-i18n="qr.out.copy">📋 Copy image</button>
           </div>
         </div>
-        <p class="muted" style="font-size:12px;margin-top:14px">
-          SVG는 벡터라 인쇄·명함·간판에도 선명. 어두운 배경엔 앞색/배경색을 반전시키면 돼 (스캐너는 명암 대비를 읽어).
+        <p class="muted" style="font-size:12px;margin-top:14px" data-i18n="qr.out.note">
+          SVG is vector, so it stays sharp in print, on business cards and signage. On a dark background, swap the foreground/background colours — scanners read contrast, not colour.
         </p>
       </div>
     </div>
   </main>
 
   <script src="/hub/vendor/qrcode/qrcode.js"></script>
-  <script src="app.js"></script>
-  <script>
-    (function () {
-      const KEY = "jun-theme";
-      document.getElementById("btn-theme").addEventListener("click", () => {
-        const cur = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-        document.documentElement.dataset.theme = cur;
-        localStorage.setItem(KEY, cur);
-      });
-      const sizeEl = document.getElementById("opt-size");
-      sizeEl.addEventListener("input", () => (document.getElementById("opt-size-val").textContent = sizeEl.value + "px"));
-      const mEl = document.getElementById("opt-margin");
-      mEl.addEventListener("input", () => (document.getElementById("opt-margin-val").textContent = mEl.value + " 칸"));
-      const rEl = document.getElementById("opt-round");
-      rEl.addEventListener("input", () => (document.getElementById("opt-round-val").textContent = Math.round(rEl.value * 100) + "%"));
-    })();
-  </script>
+  <script type="module" src="app.js"></script>
+  <script type="module" src="/hub/tool-common.js"></script>
 </body>
 </html>

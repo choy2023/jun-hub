@@ -1,4 +1,5 @@
 // PDF merge · extract · reorder · rotate · split — pdf-lib (MIT). Everything runs in the browser.
+import { t, onChange as onLangChange } from "/hub/i18n.js";
 (function () {
   const lib = () => PDFLib; // accessed after lazy load
   const $ = (id) => document.getElementById(id);
@@ -45,21 +46,21 @@
     let i = 0;
     for (const f of arr) {
       i++;
-      setBar(i / arr.length, `읽는 중… ${i}/${arr.length}`);
+      setBar(i / arr.length, t("pdf.merge.status.reading", { a: i, b: arr.length }, "Reading {a}/{b}"));
       const d = { file: f, name: f.name, size: f.size, pages: 0, open: false };
       try {
         const buf = await f.arrayBuffer();
         const pdf = await lib().PDFDocument.load(buf, { ignoreEncryption: true });
         d.doc = pdf;
         d.pages = pdf.getPageCount();
-        if (d.pages === 0) throw new Error("페이지 없음");
+        if (d.pages === 0) throw new Error(t("pdf.merge.err.nopages", null, "No pages"));
       } catch (e) {
-        d.error = /encrypt/i.test(e.message) ? "암호 걸림" : "열기 실패";
+        d.error = /encrypt/i.test(e.message) ? t("pdf.merge.err.encrypted", null, "Encrypted") : t("pdf.merge.err.open", null, "Failed to open");
       }
       docs.push(d);
     }
     render();
-    done(`${docs.filter((d) => !d.error).length}개 파일 · 총 ${docs.reduce((a, d) => a + (d.pages || 0), 0)}쪽`);
+    done(t("pdf.merge.status.loaded", { files: docs.filter((d) => !d.error).length, pages: docs.reduce((a, d) => a + (d.pages || 0), 0) }, "{files} files · {pages} pages"));
   }
 
   // ---------- page range parser: "1-3,5,7-" → [[1,3],[5,5],[7,N]] ----------
@@ -67,10 +68,10 @@
     const out = [];
     for (const part of str.split(/[,;\s]+/).filter(Boolean)) {
       const m = part.match(/^(\d+)?\s*-\s*(\d+)?$/) || part.match(/^(\d+)$/);
-      if (!m) throw new Error(`범위를 이해할 수 없음: "${part}"`);
+      if (!m) throw new Error(t("pdf.merge.err.range", { s: part }, 'Cannot parse range: "{s}"'));
       let a = m[1] ? +m[1] : 1;
       let b = m[2] ? +m[2] : m[1] ? +m[1] : n;
-      if (a < 1 || b > n || a > b) throw new Error(`범위 초과: "${part}" (1~${n})`);
+      if (a < 1 || b > n || a > b) throw new Error(t("pdf.merge.err.over", { s: part, n }, 'Out of range: "{s}" (1–{n})'));
       out.push([a, b]);
     }
     return out;
@@ -94,7 +95,7 @@
       const out = await lib().PDFDocument.create();
       let total = 0;
       for (let i = 0; i < ready.length; i++) {
-        setBar(i / ready.length, `복사 중… ${ready[i].name}`);
+        setBar(i / ready.length, t("pdf.merge.status.copying", { name: ready[i].name }, "Copying… {name}"));
         const d = ready[i];
         let idx = [...Array(d.pages).keys()];
         const input = list.querySelector(`.keep[data-i="${docs.indexOf(d)}"]`);
@@ -108,11 +109,11 @@
         pages.forEach((p) => out.addPage(p));
         total += pages.length;
       }
-      setBar(0.95, "저장 중…");
+      setBar(0.95, t("pdf.merge.status.saving", null, "Saving…"));
       const bytes = await out.save();
       const name = ready.length === 1 ? ready[0].name.replace(/\.pdf$/i, "") + "-extract.pdf" : "merged-" + ready.length + ".pdf";
       download(new Blob([bytes], { type: "application/pdf" }), name);
-      done(`병합 완료 · ${total}쪽 · ${fmtBytes(bytes.length)}`);
+      done(t("pdf.merge.status.merged", { pages: total, size: fmtBytes(bytes.length) }, "Merged · {pages} pages · {size}"));
     } catch (e) {
       fail(e.message);
     } finally {
@@ -150,7 +151,7 @@
           }
         }
       } else if (mode === "ranges") {
-        if (ready.length !== 1) throw new Error("범위 분할은 파일 1개만");
+        if (ready.length !== 1) throw new Error(t("pdf.merge.err.single", null, "Range split needs exactly one file"));
         const d = ready[0];
         const ranges = parseRanges(optSplitRanges.value, d.pages);
         for (let k = 0; k < ranges.length; k++) {
@@ -165,19 +166,19 @@
         // multiple outputs → ZIP (STORE, minimal writer)
         const files = [];
         for (let i = 0; i < outputs.length; i++) {
-          setBar(0.3 + 0.6 * (i / outputs.length), `분할 중… ${i + 1}/${outputs.length}`);
+          setBar(0.3 + 0.6 * (i / outputs.length), t("pdf.merge.status.splitting", { a: i + 1, b: outputs.length }, "Splitting {a}/{b}"));
           files.push({ name: outputs[i].name, data: await outputs[i].doc.save() });
         }
-        setBar(0.95, "ZIP 묶는 중…");
+        setBar(0.95, t("pdf.merge.status.zipping", null, "Zipping…"));
         const zip = await zipStore(files);
         download(zip, `split-${outputs.length}.zip`);
-        done(`분할 완료 · ${outputs.length}개 파일 (ZIP)`);
+        done(t("pdf.merge.status.split", { n: outputs.length }, "Split · {n} files (ZIP)"));
       } else if (outputs.length === 1) {
         const bytes = await outputs[0].doc.save();
         download(new Blob([bytes], { type: "application/pdf" }), outputs[0].name);
-        done(`분할 완료 · ${outputs[0].name}`);
+        done(t("pdf.merge.status.split1", { name: outputs[0].name }, "Split · {name}"));
       } else {
-        throw new Error("결과 없음");
+        throw new Error(t("pdf.merge.err.none", null, "No output"));
       }
     } catch (e) {
       fail(e.message);
@@ -236,7 +237,7 @@
   // ---------- list UI (reorder · keep range · rotate · remove) ----------
   function render() {
     if (!docs.length) {
-      list.innerHTML = '<div class="empty">아직 없어.</div>';
+      list.innerHTML = `<div class="empty">${t("pdf.merge.list.empty", null, "Nothing yet.")}</div>`;
       btnMerge.disabled = btnSplit.disabled = btnClear.disabled = true;
       return;
     }
@@ -249,19 +250,19 @@
           return `<div class="doc err"><div class="doc-info"><div class="doc-name">${esc(d.name)}</div><div class="doc-meta">${fmtBytes(d.size)} · <span class="err">${d.error}</span></div></div><button class="rm" data-i="${i}">✕</button></div>`;
         }
         return `<div class="doc" data-i="${i}">
-          <div class="grip" title="드래그로 순서 변경">⠿</div>
+          <div class="grip" title="${t("pdf.merge.doc.grip", null, "Drag to reorder")}">⠿</div>
           <div class="doc-info">
             <div class="doc-name">${esc(d.name)}</div>
-            <div class="doc-meta">${d.pages}쪽 · ${fmtBytes(d.size)}</div>
+            <div class="doc-meta">${t("pdf.merge.doc.pages", { n: d.pages }, "{n}p")} · ${fmtBytes(d.size)}</div>
             <div class="keep-row" ${d.open ? "" : "style=\"display:none\""}>
-              <input class="keep" data-i="${i}" placeholder="쓸 쪽 (예: 1-3,5) — 비우면 전체">
-              <button class="rot" data-i="${i}" data-r="-90" title="왼쪽 90°">↺</button>
-              <button class="rot" data-i="${i}" data-r="90" title="오른쪽 90°">↻</button>
+              <input class="keep" data-i="${i}" placeholder="${t("pdf.merge.doc.keep.ph", null, "Pages to keep (e.g. 1-3,5) — empty = all")}">
+              <button class="rot" data-i="${i}" data-r="-90" title="${t("pdf.merge.doc.rotL", null, "Rotate left 90°")}">↺</button>
+              <button class="rot" data-i="${i}" data-r="90" title="${t("pdf.merge.doc.rotR", null, "Rotate right 90°")}">↻</button>
             </div>
           </div>
           <div class="doc-actions">
-            <button class="pg" data-i="${i}" title="페이지 범위 펼치기">⋯</button>
-            <button class="rm" data-i="${i}" title="제거">✕</button>
+            <button class="pg" data-i="${i}" title="${t("pdf.merge.doc.expand", null, "Page range")}">⋯</button>
+            <button class="rm" data-i="${i}" title="${t("common.remove", null, "Remove")}">✕</button>
           </div>
         </div>`;
       })
@@ -287,7 +288,7 @@
         d.name = d.name.replace(/\.pdf$/i, "") + (r > 0 ? "-R" : "-L") + ".pdf";
         d.pages = d.doc.getPageCount();
         render();
-        status.innerHTML = `<span class="ok">${esc(d.name)} 전체 ${r > 0 ? "오른쪽" : "왼쪽"} 90° 회전 적용</span>`;
+        status.innerHTML = `<span class="ok">${t("pdf.merge.status.rotated", { name: esc(d.name), dir: r > 0 ? t("pdf.merge.rotated.r", null, "right") : t("pdf.merge.rotated.l", null, "left") }, "{name}: rotated {dir} 90°")}</span>`;
       })
     );
     // drag to reorder (HTML5 DnD)
@@ -319,6 +320,9 @@
     optSplitRanges.style.display = optSplitMode.value === "ranges" ? "" : "none";
     optSplitEvery.style.display = optSplitMode.value === "every" ? "" : "none";
   });
+
+  // ---------- language change → refresh list (titles, page labels) ----------
+  onLangChange(() => render());
 
   // ---------- dropzone ----------
   drop.addEventListener("click", () => fileInput.click());

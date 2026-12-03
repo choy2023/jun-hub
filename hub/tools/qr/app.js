@@ -1,4 +1,5 @@
 // QR generator — qrcode-generator (Kazuhiko Arase, MIT). Renders the module matrix directly to SVG / Canvas.
+import { t, onChange as onLangChange } from "/hub/i18n.js";
 (function () {
   // The library default stringToBytes is ASCII-only (charCodeAt & 0xff), which corrupts Korean/emoji → use the UTF-8 encoder
   qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
@@ -69,7 +70,7 @@
     btnSvg.disabled = btnPng.disabled = btnCopy.disabled = true;
     if (!data) {
       preview.innerHTML = "";
-      status.innerHTML = '<span class="muted">입력을 기다리는 중</span>';
+      status.innerHTML = `<span class="muted">${t("qr.status.waiting", null, "Waiting for input")}</span>`;
       statSize.textContent = statEc.textContent = "–";
       lastSvg = "";
       return;
@@ -116,9 +117,9 @@
       const svg = preview.querySelector("svg");
       svg.setAttribute("width", parseInt(optSize.value, 10));
       svg.setAttribute("height", parseInt(optSize.value, 10));
-      status.innerHTML = `<span class="ok">생성됨</span>`;
+      status.innerHTML = `<span class="ok">${t("qr.status.ready", null, "Ready")}</span>`;
       statSize.textContent = `${n}×${n}`;
-      statEc.textContent = `${ec} (${{ L: "7%", M: "15%", Q: "25%", H: "30%" }[ec]} 복구)`;
+      statEc.textContent = `${ec} · ${{ L: "7%", M: "15%", Q: "25%", H: "30%" }[ec]}`;
       btnSvg.disabled = btnPng.disabled = btnCopy.disabled = false;
     } catch (e) {
       status.innerHTML = `<span class="err">${e.message}</span>`;
@@ -154,9 +155,9 @@
         const ctx = c.getContext("2d");
         ctx.drawImage(img, 0, 0, scale, scale);
         URL.revokeObjectURL(url);
-        c.toBlob((b) => (b ? resolve(b) : reject(new Error("PNG 변환 실패"))), "image/png");
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error(t("qr.err.png", null, "PNG conversion failed")))), "image/png");
       };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("SVG → PNG 실패")); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(t("qr.err.svg2png", null, "SVG → PNG failed"))); };
       img.src = url;
     });
   }
@@ -166,7 +167,7 @@
     btnPng.disabled = true;
     try {
       download(await pngBlob(2048), baseName() + ".png");
-      status.innerHTML = '<span class="ok">PNG 다운로드</span>';
+      status.innerHTML = `<span class="ok">${t("qr.status.png", null, "PNG downloaded")}</span>`;
     } catch (e) {
       status.innerHTML = `<span class="err">${e.message}</span>`;
     } finally {
@@ -178,14 +179,14 @@
       const blob = await pngBlob(1024);
       const item = new ClipboardItem({ "image/png": blob });
       await navigator.clipboard.write([item]);
-      status.innerHTML = '<span class="ok">클립보드에 이미지 복사됨</span>';
+      status.innerHTML = `<span class="ok">${t("qr.status.copied", null, "Image copied to clipboard")}</span>`;
     } catch (e) {
       // fallback: copy SVG markup as text
       try {
         await navigator.clipboard.writeText(lastSvg);
-        status.innerHTML = '<span class="ok">클립보드에 SVG 복사됨 (이미지 복사 미지원)</span>';
+        status.innerHTML = `<span class="ok">${t("qr.status.copiedsvg", null, "SVG markup copied (image copy unsupported)")}</span>`;
       } catch (_) {
-        status.innerHTML = '<span class="err">클립보드 복사 실패</span>';
+        status.innerHTML = `<span class="err">${t("qr.status.copyfail", null, "Clipboard copy failed")}</span>`;
       }
     }
   });
@@ -211,6 +212,9 @@
     el.addEventListener("change", debounce);
   });
   [optEc, optFg, optBg, optMargin, optSize, optRound].forEach((el) => el.addEventListener("input", debounce));
+
+  // ---------- language change → refresh dynamic strings ----------
+  onLangChange(() => build());
 
   // ---------- initial value ----------
   input.value = "https://junhub.dev/hub/";
