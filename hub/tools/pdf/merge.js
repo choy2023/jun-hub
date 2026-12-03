@@ -1,18 +1,18 @@
 // PDF 병합 · 자르기 · 순서 · 회전 · 분할 — pdf-lib (MIT). 전부 브라우저 안에서.
 (function () {
-  const { PDFDocument, degrees } = PDFLib;
+  const lib = () => PDFLib; // lazy load 뒤 접근
   const $ = (id) => document.getElementById(id);
-  const drop = $("drop");
-  const fileInput = $("file-input");
-  const list = $("pdf-list");
-  const status = $("pdf-status");
-  const bar = $("pdf-bar").firstElementChild;
-  const btnMerge = $("btn-merge");
-  const btnSplit = $("btn-split");
-  const btnClear = $("btn-clear");
-  const optSplitMode = $("opt-split-mode");
-  const optSplitRanges = $("opt-split-ranges");
-  const optSplitEvery = $("opt-split-every");
+  const drop = $("m-drop");
+  const fileInput = $("m-file-input");
+  const list = $("m-pdf-list");
+  const status = $("m-pdf-status");
+  const bar = $("m-pdf-bar").firstElementChild;
+  const btnMerge = $("m-btn-merge");
+  const btnSplit = $("m-btn-split");
+  const btnClear = $("m-btn-clear");
+  const optSplitMode = $("m-opt-split-mode");
+  const optSplitRanges = $("m-opt-split-ranges");
+  const optSplitEvery = $("m-opt-split-every");
 
   /** @type {{file:File, name:string, size:number, pages:number, doc?:PDFDocument, error?:string, open?:boolean}[]} */
   let docs = [];
@@ -49,7 +49,7 @@
       const d = { file: f, name: f.name, size: f.size, pages: 0, open: false };
       try {
         const buf = await f.arrayBuffer();
-        const pdf = await PDFDocument.load(buf, { ignoreEncryption: true });
+        const pdf = await lib().PDFDocument.load(buf, { ignoreEncryption: true });
         d.doc = pdf;
         d.pages = pdf.getPageCount();
         if (d.pages === 0) throw new Error("페이지 없음");
@@ -91,7 +91,7 @@
     if (!ready.length) return;
     btnMerge.disabled = btnSplit.disabled = true;
     try {
-      const out = await PDFDocument.create();
+      const out = await lib().PDFDocument.create();
       let total = 0;
       for (let i = 0; i < ready.length; i++) {
         setBar(i / ready.length, `복사 중… ${ready[i].name}`);
@@ -134,7 +134,7 @@
           const parts = Math.ceil(d.pages / every);
           for (let k = 0; k < parts; k++) {
             const a = k * every, b = Math.min(d.pages, a + every) - 1;
-            const out = await PDFDocument.create();
+            const out = await lib().PDFDocument.create();
             const pages = await out.copyPages(d.doc, [...Array(b - a + 1).keys()].map((i) => a + i));
             pages.forEach((p) => out.addPage(p));
             outputs.push({ name: `${d.name.replace(/\.pdf$/i, "")}-part${k + 1}of${parts}.pdf`, doc: out });
@@ -143,7 +143,7 @@
       } else if (mode === "pages") {
         for (const d of ready) {
           for (let i = 0; i < d.pages; i++) {
-            const out = await PDFDocument.create();
+            const out = await lib().PDFDocument.create();
             const [pg] = await out.copyPages(d.doc, [i]);
             out.addPage(pg);
             outputs.push({ name: `${d.name.replace(/\.pdf$/i, "")}-p${i + 1}.pdf`, doc: out });
@@ -155,7 +155,7 @@
         const ranges = parseRanges(optSplitRanges.value, d.pages);
         for (let k = 0; k < ranges.length; k++) {
           const [a, b] = ranges[k];
-          const out = await PDFDocument.create();
+          const out = await lib().PDFDocument.create();
           const pages = await out.copyPages(d.doc, [...Array(b - a + 1).keys()].map((i) => a - 1 + i));
           pages.forEach((p) => out.addPage(p));
           outputs.push({ name: `${d.name.replace(/\.pdf$/i, "")}-p${a}-${b}.pdf`, doc: out });
@@ -283,7 +283,7 @@
       b.addEventListener("click", async () => {
         const d = docs[+b.dataset.i];
         const r = +b.dataset.r;
-        d.doc.getPages().forEach((p) => p.setRotation(degrees((p.getRotation().angle + r) % 360)));
+        d.doc.getPages().forEach((p) => p.setRotation(lib().degrees((p.getRotation().angle + r) % 360)));
         d.name = d.name.replace(/\.pdf$/i, "") + (r > 0 ? "-R" : "-L") + ".pdf";
         d.pages = d.doc.getPageCount();
         render();

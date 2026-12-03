@@ -155,7 +155,7 @@ function Hub() {
         <footer className="muted" style=${{ marginTop: 48, fontSize: 13, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
           <span>HTML · vanilla JS · React(허브만) · 의존성 7개, 빌드 0</span>
           <span>
-            <a href="/hub/tools/pdf-text/">PDF 글자 추출</a> · <a href="/hub/tools/qr/">QR</a> · <a href="/">CV</a>
+            <a href="/hub/tools/pdf/">PDF</a> · <a href="/hub/tools/qr/">QR</a> · <a href="/">CV</a>
           </span>
         </footer>
       </main>

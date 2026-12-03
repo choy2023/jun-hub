@@ -3,15 +3,6 @@
 // 원칙: 파일을 다루고, 브라우저 안에서 끝나는 도구만. 텍스트 몇 글자 변환(Base64 등)은 제외.
 window.JUN_TOOLS = [
   {
-    id: "pdf-text",
-    name: "PDF 글자 추출",
-    desc: "PDF에서 텍스트를 뽑아 TXT 또는 Word(.docx)로 다운로드. 문단·줄바꿈 복원. 파일은 브라우저 밖으로 나가지 않음.",
-    path: "/hub/tools/pdf-text/",
-    status: "live",
-    tags: ["pdf", "docx", "txt", "변환"],
-    icon: "file"
-  },
-  {
     id: "qr",
     name: "QR 코드 생성",
     desc: "URL·텍스트·Wi-Fi·연락처를 QR로. PNG·SVG 다운로드. 생성도 브라우저 안에서.",
@@ -31,11 +22,11 @@ window.JUN_TOOLS = [
   },
   {
     id: "pdf",
-    name: "PDF 병합 · 분할",
-    desc: "여러 PDF 합치기, 쪽 단위로 자르기, 순서·회전. 파일은 브라우저 밖으로 나가지 않음.",
+    name: "PDF",
+    desc: "글자 추출(TXT·Word) · 병합 · 분할 · 회전. 파일은 브라우저 밖으로 나가지 않음.",
     path: "/hub/tools/pdf/",
     status: "live",
-    tags: ["pdf", "merge", "split", "병합"],
+    tags: ["pdf", "docx", "txt", "merge", "split", "병합", "변환"],
     icon: "file"
   },
   {

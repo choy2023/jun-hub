@@ -5,8 +5,9 @@
 ```
 junhub.dev/              → CV (기존 jun-cv 빌드 결과물, 주소 변경 없음)
 junhub.dev/hub/          → 허브 (React 18 + htm, 빌드 없음)
-junhub.dev/hub/tools/pdf-text → PDF 글자 추출 → TXT / Word(.docx) (pdfjs-dist + docx)
-junhub.dev/hub/tools/qr       → QR 코드 생성 → SVG / PNG (qrcode-generator)
+junhub.dev/hub/tools/pdf       → PDF: 글자 추출(TXT/Word) · 병합 · 분할 · 회전 (pdfjs-dist + docx + pdf-lib)
+junhub.dev/hub/tools/qr        → QR 코드 생성 → SVG / PNG (qrcode-generator)
+junhub.dev/hub/tools/image     → 이미지 리사이즈 · JPG/PNG/WebP 변환 · 압축 · HEIC 디코딩 (heic2any)
 ```
 
 ## 철학
@@ -17,7 +18,7 @@ junhub.dev/hub/tools/qr       → QR 코드 생성 → SVG / PNG (qrcode-generat
 - **vendor 버전 고정.** 라이브러리가 깨지면 그 파일 하나만 교체.
 - **도구 선정 기준: 파일을 다루고 브라우저 안에서 끝나는 것만.** 텍스트 몇 글자 변환(Base64·색상)은 구글에 있으니 안 만듦. 품질이 안 나오면(OCR) 지운다.
 
-의존성 총 5개: `react` + `htm` (허브), `pdfjs-dist` + `docx` (PDF), `qrcode-generator` (QR). 그 외 전부 바닐라.
+의존성 총 7개: `react` + `htm` (허브), `pdfjs-dist` + `docx` + `pdf-lib` (PDF), `qrcode-generator` (QR), `heic2any` (이미지). 그 외 전부 바닐라.
 
 ## 구조
 
@@ -31,10 +32,11 @@ jun-hub/
 │   ├── hub.app.js          # React + htm (ESM)
 │   ├── tools.registry.js   # ⭐ 도구 목록 — 새 도구는 여기에 한 항목
 │   ├── css/style.css       # 공통 디자인 토큰 (허브·도구 공유, 다크/라이트)
-│   ├── vendor/             # react, react-dom, htm, pdfjs-dist(4.x legacy), docx, qrcode-generator
+│   ├── vendor/             # react, react-dom, htm, pdfjs-dist(4.x legacy), docx, pdf-lib, qrcode-generator, heic2any
 │   └── tools/
-│       ├── pdf-text/       # index.html + app.js (PDF → TXT/Word)
-│       └── qr/             # index.html + app.js (QR → SVG/PNG)
+│       ├── pdf/            # index.html(탭 2개) + text.js(글자 추출) + merge.js(병합·분할)
+│       ├── qr/             # index.html + app.js (QR → SVG/PNG)
+│       └── image/          # index.html + app.js (리사이즈·변환·HEIC)
 └── cv/                     # jun-cv 빌드 결과물 (docker cp 로 가져옴, .gitignore)
 ```
 
@@ -78,3 +80,10 @@ PDF는 텍스트 레이어 PDF를 생성해 TXT/DOCX 다운로드·하이픈·�
 - `qrcode-generator` 2.x. **기본 `stringToBytes`는 ASCII(`charCodeAt & 0xff`)라 한국어가 깨짐** → 페이지에서 `qrcode.stringToBytes = stringToBytesFuncs['UTF-8']`로 교체. 이걸 놓치면 테스트 없인 못 찾는 버그.
 - 매트릭스(`isDark`)를 직접 읽어 **SVG path 하나로** 렌더 (인접 모듈은 좌표만 이어붙임). PNG는 SVG→Canvas 2048px. 파일 6KB.
 - Wi-Fi 형식은 ZXing 규약: `\ ; , "`만 이스케이프, `:`는 그대로.
+
+## PDF (통합) — 설계 메모
+
+- `/hub/tools/pdf/` 하나에 **탭 2개**: 글자 추출(pdfjs + docx) · 병합/분할(pdf-lib). 라이브러리 2세트가 무거워서 **탭을 처음 열 때만** 동적 로드. 기본 탭(글자 추출)만 로드하면 pdf-lib(207KB)는 안 내려받음.
+- 구현: `index.html` 인라인 스크립트가 탭 전환 + `loaders[name]()` 호출 → docx/pdf-lib는 `<script>`로 전역, text.js/merge.js는 `import()`. `?tab=merge`로 직접 진입 가능, 레거시 `/pdf-text/`는 301.
+- 병합 쪽 요소 ID는 `m-` 접두사(두 탭이 한 DOM에 있어 충돌 방지).
+- nginx `absolute_redirect off` — Cloudflare 터널 뒤에서 301이 `http://127.0.0.1/`로 떨어지는 걸 막음.
