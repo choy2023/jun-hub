@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236ea8fe' stroke-width='2'%3E%3Crect x='3' y='3' width='7' height='7'/%3E%3Crect x='14' y='3' width='7' height='7'/%3E%3Crect x='3' y='14' width='7' height='7'/%3E%3Crect x='14' y='14' width='3' height='3'/%3E%3Crect x='18' y='14' width='3' height='3'/%3E%3Crect x='14' y='18' width='3' height='3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/hub/css/style.css">
   <script>
-    // 첫 페인트 전에 테마 적용 (깜빡임 방지)
+    // Apply the saved/system theme before first paint (prevents FOUC)
     (function () {
       try {
         var t = localStorage.getItem("jun-theme");

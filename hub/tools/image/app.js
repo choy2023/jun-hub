@@ -1,4 +1,4 @@
-// 이미지 리사이즈 · 압축 · 포맷 변환 — Canvas API. HEIC/HEIF 는 heic2any(wasm) 로 디코딩만.
+// Image resize · compress · convert — Canvas API. HEIC/HEIF is decode-only via heic2any (wasm).
 (function () {
   const $ = (id) => document.getElementById(id);
   const drop = $("drop");
@@ -16,7 +16,7 @@
   const btnZip = $("btn-zip");
   const btnClear = $("btn-clear");
 
-  // ---------- HEIC 디코더 lazy load (1.3MB — .heic 파일을 올릴 때만) ----------
+  // ---------- HEIC decoder, lazy-loaded (1.3MB — only when a .heic file is dropped) ----------
   let heicLoading = null;
   function loadHeic() {
     if (typeof heic2any === "function") return Promise.resolve();
@@ -40,7 +40,7 @@
   const fmtExt = { jpeg: "jpg", png: "jpg", webp: "webp" };
   fmtExt.png = "png";
 
-  // ---------- 파일 읽기 ----------
+  // ---------- file reading ----------
   async function decodeImage(file) {
     let blob = file;
     const isHeic = /\.heic$|\.heif$/i.test(file.name) || file.type === "image/heic" || file.type === "image/heif";
@@ -70,7 +70,7 @@
       const it = { file: f, name: f.name, size: f.size, w: 0, h: 0 };
       try {
         const { img, heic } = await decodeImage(f);
-        it.img = img; // 디코딩 결과 재사용 (처리 때 다시 읽지 않음)
+        it.img = img; // keep the decoded image (no re-decode on reprocess)
         it.w = img.naturalWidth;
         it.h = img.naturalHeight;
         it.heic = heic;
@@ -84,8 +84,8 @@
     process();
   }
 
-  // ---------- 처리 ----------
-  // 연속 input 이벤트 race 방지: 처리 중 재요청은 마지막 한 번만 실행
+  // ---------- processing ----------
+  // Guard against rapid input events: while processing, remember one pending request and run only the last
   let processing = false, pending = false;
   async function process() {
     if (processing) { pending = true; return; }
@@ -99,7 +99,7 @@
   }
   async function processAll() {
     const fmt = optFmt.value;
-    const q = Math.min(1, Math.max(0, parseFloat(optQ.value) / 100)); // 슬라이더 % → 0~1
+    const q = Math.min(1, Math.max(0, parseFloat(optQ.value) / 100)); // slider is %, toBlob wants 0–1
     let done = 0;
     for (const it of items) {
       if (it.error || !it.w || !it.img) continue;
@@ -136,7 +136,7 @@
     const H = parseInt(optH.value, 10) || 0;
     if (mode === "none" || (!W && !H)) return [w, h];
     if (mode === "fit") {
-      // 큰 쪽을 맞춤 (가로세로 비율 유지)
+      // fit inside the box, keep aspect ratio
       if (W && H) {
         const r = Math.min(W / w, H / h);
         return [Math.round(w * r), Math.round(h * r)];
@@ -145,7 +145,7 @@
       return [Math.round((w * H) / h), H];
     }
     if (mode === "exact") {
-      // 강제 지정 크기 (비율 무시, 늘림)
+      // exact size (ignore aspect ratio, stretch)
       return [W || w, H || h];
     }
     if (mode === "percent") {
@@ -155,7 +155,7 @@
     return [w, h];
   }
 
-  // ---------- 렌더 ----------
+  // ---------- render ----------
   function fmtBytes(n) {
     if (n == null) return "–";
     if (n < 1024) return n + " B";
@@ -200,7 +200,7 @@
         </div>`;
       })
       .join("");
-    // 썸네일 (처리 결과를 그대로 보여줌 = 미리보기=다운로드)
+    // thumbnail shows the actual output blob (preview === download)
     items.forEach((it, i) => {
       if (!it.blob) return;
       const t = list.querySelector(`.thumb[data-i="${i}"]`);
@@ -234,8 +234,8 @@
     return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   }
 
-  // ---------- ZIP (여러 장) — STORE 방식 간단 ZIP 작성기 ----------
-  // 표준 ZIP (method 0, CRC32). 라이브러리 없이 파일 몇 개 묶기에 충분.
+  // ---------- ZIP (batch) — minimal STORE-only ZIP writer ----------
+  // Standard ZIP (method 0, CRC32). Enough to bundle a few files without a library.
   function crc32(buf) {
     let c, table = [];
     for (let n = 0; n < 256; n++) {
@@ -347,13 +347,13 @@
     render();
   });
 
-  // ---------- 폼 ----------
+  // ---------- form ----------
   function lockOn() {
     return optLock.classList.contains("active");
   }
   function syncLock() {
     if (!lockOn()) return;
-    // 가로를 바꾸면 세로를 비율에 맞춤 (첫 이미지 기준)
+    // width changed → derive height from the first image's aspect ratio
     const first = items.find((x) => x.w);
     if (!first) return;
     const w = parseInt(optW.value, 10);
@@ -380,7 +380,7 @@
     process();
   });
 
-  // ---------- 드롭존 ----------
+  // ---------- dropzone ----------
   drop.addEventListener("click", () => fileInput.click());
   drop.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -403,6 +403,6 @@
   );
   drop.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
 
-  // 창을 닫을 때 ObjectURL 정리
+  // release ObjectURLs on unload
   window.addEventListener("beforeunload", () => objectUrls.forEach((u) => URL.revokeObjectURL(u)));
 })();

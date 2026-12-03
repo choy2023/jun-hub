@@ -1,89 +1,104 @@
 # jun-hub
 
-브라우저 안에서 끝나는 도구 모음 + CV. **빌드 단계 0, npm 0.** 정적 파일을 nginx가 그대로 서빙.
+Browser-only file tools + my CV, served as plain static files. **No build step. No npm. No bundler.** nginx serves what's in the repo.
+
+Live at **[junhub.dev](https://junhub.dev)**.
 
 ```
-junhub.dev/              → CV (기존 jun-cv 빌드 결과물, 주소 변경 없음)
-junhub.dev/hub/          → 허브 (React 18 + htm, 빌드 없음)
-junhub.dev/hub/tools/pdf       → PDF: 글자 추출(TXT/Word) · 병합 · 분할 · 회전 (pdfjs-dist + docx + pdf-lib)
-junhub.dev/hub/tools/qr        → QR 코드 생성 → SVG / PNG (qrcode-generator)
-junhub.dev/hub/tools/image     → 이미지 리사이즈 · JPG/PNG/WebP 변환 · 압축 · HEIC 디코딩 (heic2any)
+junhub.dev/                 → CV (build output of a separate Vite project)
+junhub.dev/hub/             → the hub (React 18 + htm, no build)
+junhub.dev/hub/tools/pdf    → PDF: text extraction (TXT/Word) · merge · split · rotate
+junhub.dev/hub/tools/qr     → QR generator (text / Wi-Fi / vCard) → SVG / PNG
+junhub.dev/hub/tools/image  → image resize · JPG/PNG/WebP convert · compress · HEIC decode
 ```
 
-## 철학
+The UI is in Korean (it's for me). Code, comments and this README are in English.
 
-- **프레임워크 없음.** 허브만 React를 쓰되 CDN 파일을 `vendor/`에 커밋해 두고 `htm`으로 JSX 비슷하게 씀. Vite/webpack/Next 없음.
-- **도구는 각자 독립 HTML.** 폴더 하나 = 기능 하나. 다른 도구에 영향 0.
-- **외부 전송 0.** 파일은 서버로 안 올라가고, pdfjs·docx·QR 엔진도 전부 로컬 `vendor/`에서 로드 (CDN 미사용).
-- **vendor 버전 고정.** 라이브러리가 깨지면 그 파일 하나만 교체.
-- **도구 선정 기준: 파일을 다루고 브라우저 안에서 끝나는 것만.** 텍스트 몇 글자 변환(Base64·색상)은 구글에 있으니 안 만듦. 품질이 안 나오면(OCR) 지운다.
+## Why no build step
 
-의존성 총 7개: `react` + `htm` (허브), `pdfjs-dist` + `docx` + `pdf-lib` (PDF), `qrcode-generator` (QR), `heic2any` (이미지). 그 외 전부 바닐라.
+I wanted something I can read in a year and deploy by copying files. Every dependency is a vendored file with a pinned version, committed to the repo and loaded from the same origin — no CDN, no transitive dependency tree, no lockfile churn.
 
-## 구조
+- **Hub is the only React.** Loaded as UMD from `vendor/`, templates via [`htm`](https://github.com/developit/htm) (JSX-like tagged templates). No Vite/webpack/Next.
+- **Each tool is a standalone HTML page.** One folder = one feature. Tools share a CSS file and nothing else.
+- **Zero uploads.** Files never leave the browser. Every engine (pdfjs, docx, pdf-lib, QR, HEIC) runs client-side from `vendor/`.
+- **Pinned vendor versions.** If a library breaks, swap that one file.
+- **Heavy libraries load lazily.** pdf-lib only loads when you open the merge tab; the HEIC decoder only loads when you actually drop a `.heic` file.
+
+7 vendored libraries total: `react` + `htm` (hub), `pdfjs-dist` + `docx` + `pdf-lib` (PDF), `qrcode-generator` (QR), `heic2any` (image). Everything else is vanilla.
+
+### What gets built (and what doesn't)
+
+The bar for a tool: **it must handle files and finish in the browser.** Conversions of a few characters (Base64, colour pickers) are a Google search away and have no privacy story, so they don't belong here. Tools that don't reach quality are removed — an OCR tool shipped and was deleted after real-world tests came back garbled.
+
+## Structure
 
 ```
 jun-hub/
-├── Dockerfile              # FROM nginx:alpine + COPY. 빌드 단계 없음
-├── docker-compose.yml      # 127.0.0.1:8080 → cloudflared 터널 (기존 CV 컨테이너가 쓰던 포트를 그대로 승계)
-├── nginx.conf              # 루트=CV, /hub/=허브, MIME·gzip·캐시
+├── Dockerfile              # FROM nginx:alpine + COPY. No build stage.
+├── docker-compose.yml      # 127.0.0.1:8080 → cloudflared tunnel
+├── nginx.conf              # root=CV, /hub/=hub, MIME for .mjs, gzip, cache headers
 ├── hub/
-│   ├── index.html          # 허브
+│   ├── index.html          # hub shell (inline theme script to avoid FOUC)
 │   ├── hub.app.js          # React + htm (ESM)
-│   ├── tools.registry.js   # ⭐ 도구 목록 — 새 도구는 여기에 한 항목
-│   ├── css/style.css       # 공통 디자인 토큰 (허브·도구 공유, 다크/라이트)
-│   ├── vendor/             # react, react-dom, htm, pdfjs-dist(4.x legacy), docx, pdf-lib, qrcode-generator, heic2any
+│   ├── tools.registry.js   # ★ tool list — adding a tool = one entry here
+│   ├── css/style.css       # shared design tokens (dark/light), used by hub and tools
+│   ├── vendor/             # react, react-dom, htm, pdfjs-dist (4.x legacy), docx, pdf-lib, qrcode-generator, heic2any
 │   └── tools/
-│       ├── pdf/            # index.html(탭 2개) + text.js(글자 추출) + merge.js(병합·분할)
-│       ├── qr/             # index.html + app.js (QR → SVG/PNG)
-│       └── image/          # index.html + app.js (리사이즈·변환·HEIC)
-└── cv/                     # jun-cv 빌드 결과물 (docker cp 로 가져옴, .gitignore)
+│       ├── pdf/            # index.html (2 tabs) + text.js (extract) + merge.js (merge/split)
+│       ├── qr/             # index.html + app.js
+│       └── image/          # index.html + app.js
+└── cv/                     # CV build output (gitignored; source lives in jun-cv)
 ```
 
-## 새 도구 추가 (3단계)
+## Adding a tool
 
-1. `hub/tools/<id>/index.html` (+ `app.js`) 작성. 공통 CSS는 `/hub/css/style.css`.
-2. `hub/tools.registry.js`에 항목 추가. `status: "soon"`이면 카드만, `"live"`면 링크.
-3. 재배포.
+1. Create `hub/tools/<id>/index.html` (plus `app.js` if needed). Link `/hub/css/style.css` for the shared look.
+2. Add one entry to `hub/tools.registry.js`. `status: "soon"` renders a card; `"live"` renders a link.
+3. Redeploy.
 
-## 배포
+If the tool pulls in a library, vendor it under `hub/vendor/` and load it only when the user actually needs it.
 
-```
+## Deploy
+
+```sh
 cd ~/projects/jun-hub
-# CV 갱신이 필요하면:
-docker cp <cv-빌드-컨테이너>:/usr/share/nginx/html/. cv/  # jun-cv 재빌드 시
-# 허브/도구 변경:
-docker compose up -d --build
+docker compose up -d --build      # hub/tool changes
+# CV changes: build jun-cv, copy dist/ into cv/ (gitignored), then the same command
 ```
-
-`cv/`는 `jun-cv` 저장소의 빌드 산출물이므로 `.gitignore`. CV 소스는 `~/projects/jun-cv`.
 
 ## Cloudflare
 
-기존 터널 `junhub` → `http://localhost:8080`. **Cloudflare 변경 0회.**
-jun-hub이 내려간 jun-cv-site(8080)를 대체했으므로 터널 설정은 그대로.
+An existing tunnel routes `junhub.dev` → `http://localhost:8080`. This project took over the port from the previous CV container, so **no Cloudflare config changed**. `nginx.conf` sets `absolute_redirect off` so redirects behind the tunnel keep the public host.
 
-## 테스트
+## Testing
 
-jsdom (로직) + Playwright (실제 Chromium E2E). `/tmp/hubtest/` 참고 — 향후 `tests/`로 이동 예정.
-PDF는 텍스트 레이어 PDF를 생성해 TXT/DOCX 다운로드·하이픈·문단·페이지 마커·스캔 감지까지. **QR은 jsqr로 PNG를 실제 디코딩해 원문 일치까지 검증**(한국어·이모지·Wi-Fi·vCard).
+Playwright E2E against a real Chromium, plus jsdom for the hub's React rendering. The suites live outside the repo for now (`/tmp/hubtest/`, planned move to `tests/`). Roughly 200 checks; highlights:
 
-## PDF 글자 추출 — 설계 메모
+- **PDF**: generate PDFs with pdf-lib, then re-read the *output* with pdf-lib to verify page count, page sizes, rotation angles and merge order. Text extraction is checked against a known 2-page / 586-char sample (hyphenation, paragraph, page markers, scanned-PDF detection).
+- **QR**: decode the generated PNG with `jsqr` and compare to the original string — including Korean, emoji, Wi-Fi and vCard payloads. This caught a real bug (see below).
+- **Image**: parse output JPEG/WebP headers for dimensions, check EXIF is stripped, verify ZIP structure, decode a real `.heic`.
 
-- **pdfjs-dist 4.x legacy 빌드**를 씀. 6.x는 `Uint8Array.prototype.toHex`(Chrome 139+)를 요구해서 구형 브라우저에서 죽음. legacy는 폴백 내장.
-- 텍스트 아이템의 `transform[4]=x, transform[5]=y`로 **줄 그룹핑**(y 오차 = 글자높이 40%), 줄 간격 > 1.6×줄높이 또는 들여쓰기 > 1.5×줄높이로 **문단 복원**.
-- 하이픈: 줄 끝 `-` + 소문자 시작, 또는 같은 줄 안 `-␣소문자` → 합침. `well-known`처럼 공백 없는 하이픈은 보존.
-- nginx: `.mjs`는 `mime.types`에 없어 별도 location으로 `application/javascript` 지정 (모듈 스크립트는 MIME 엄격).
+## Design notes
 
-## QR 코드 생성 — 설계 메모
+### PDF text extraction
+- Uses the **pdfjs-dist 4.x legacy build**. 6.x requires `Uint8Array.prototype.toHex` (Chrome 139+) and dies on older browsers.
+- Lines are grouped by `transform[5]` (y) within 40% of glyph height. Paragraph breaks: line gap > 1.6× line height, or indent > 1.5× line height.
+- Hyphenation: trailing `-` + lowercase next line, or `-␣lowercase` on the same line → joined. No-space hyphens like `well-known` are preserved.
+- `.mjs` isn't in nginx's `mime.types`; a dedicated location sets `application/javascript` (module scripts are strict about MIME).
 
-- `qrcode-generator` 2.x. **기본 `stringToBytes`는 ASCII(`charCodeAt & 0xff`)라 한국어가 깨짐** → 페이지에서 `qrcode.stringToBytes = stringToBytesFuncs['UTF-8']`로 교체. 이걸 놓치면 테스트 없인 못 찾는 버그.
-- 매트릭스(`isDark`)를 직접 읽어 **SVG path 하나로** 렌더 (인접 모듈은 좌표만 이어붙임). PNG는 SVG→Canvas 2048px. 파일 6KB.
-- Wi-Fi 형식은 ZXing 규약: `\ ; , "`만 이스케이프, `:`는 그대로.
+### QR
+- `qrcode-generator` 2.x ships a **default `stringToBytes` that is ASCII-only** (`charCodeAt & 0xff`) — Korean and emoji silently corrupt. The page overrides it with `stringToBytesFuncs['UTF-8']`. Without a decode-and-compare test this would have shipped broken.
+- The module matrix (`isDark`) is rendered directly as a single SVG `<path>`; PNG is SVG → canvas at 2048px. A QR is ~6 KB of SVG.
+- Wi-Fi payload follows the ZXing convention: escape `\ ; , "` only, leave `:` as is.
 
-## PDF (통합) — 설계 메모
+### Image
+- Canvas re-encodes, so EXIF (GPS, device info) is stripped by construction.
+- Quality slider is `%` → must divide by 100 before passing to `toBlob`. (It shipped as a no-op for a day because a flat test image compresses identically at any quality — the fix was a noise image.)
 
-- `/hub/tools/pdf/` 하나에 **탭 2개**: 글자 추출(pdfjs + docx) · 병합/분할(pdf-lib). 라이브러리 2세트가 무거워서 **탭을 처음 열 때만** 동적 로드. 기본 탭(글자 추출)만 로드하면 pdf-lib(207KB)는 안 내려받음.
-- 구현: `index.html` 인라인 스크립트가 탭 전환 + `loaders[name]()` 호출 → docx/pdf-lib는 `<script>`로 전역, text.js/merge.js는 `import()`. `?tab=merge`로 직접 진입 가능, 레거시 `/pdf-text/`는 301.
-- 병합 쪽 요소 ID는 `m-` 접두사(두 탭이 한 DOM에 있어 충돌 방지).
-- nginx `absolute_redirect off` — Cloudflare 터널 뒤에서 301이 `http://127.0.0.1/`로 떨어지는 걸 막음.
+### PDF (unified page)
+- Two tabs on one page, **each library loads on first tab open**. Opening the default tab never downloads pdf-lib (207 KB); `?tab=merge` never downloads pdfjs/docx (355 KB).
+- Legacy `/hub/tools/pdf-text/` → 301 → `/hub/tools/pdf/`.
+
+## License
+
+Code: MIT. Vendored libraries keep their own licenses (all MIT or LGPL; see file headers).

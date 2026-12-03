@@ -7,7 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📑</text></svg>">
   <link rel="stylesheet" href="/hub/css/style.css">
   <script>
-    // 첫 페인트 전에 테마 적용 (깜빡임 방지)
+    // Apply the saved/system theme before first paint (prevents FOUC)
     (function () {
       try {
         var t = localStorage.getItem("jun-theme");
@@ -79,7 +79,7 @@
       <button class="tab" data-tab="merge" role="tab" aria-selected="false">병합 · 분할</button>
     </div>
 
-    <!-- ================= 글자 추출 ================= -->
+    <!-- ================= text extraction ================= -->
     <section class="tabpanel active" data-panel="text">
       <div class="pane">
         <div class="card">
@@ -128,7 +128,7 @@
       </div>
     </section>
 
-    <!-- ================= 병합 · 분할 ================= -->
+    <!-- ================= merge · split ================= -->
     <section class="tabpanel" data-panel="merge">
       <div class="pane">
         <div class="card">
@@ -181,12 +181,12 @@
         localStorage.setItem(KEY, cur);
       });
 
-      // ---- 탭 + 스크립트 lazy load (탭을 처음 열 때만 해당 라이브러리를 받음) ----
+      // ---- tabs + lazy script loading (each library loads only when its tab is first opened) ----
       const loaded = {};
       const loaders = {
         text: async () => {
           document.getElementById("text-lazy").textContent = "pdfjs · docx 불러오는 중… (처음 한 번)";
-          // docx (UMD, 240KB gz) → 전역. text.js 는 ESM(pdfjs import).
+          // docx (UMD, 240KB gz) → global. text.js is ESM (imports pdfjs).
           await new Promise((res, rej) => { const s = document.createElement("script"); s.src = "/hub/vendor/docx.iife.js"; s.onload = res; s.onerror = () => rej(new Error("docx 로드 실패")); document.head.appendChild(s); });
           await import("./text.js");
           document.getElementById("text-lazy").textContent = "";
@@ -216,7 +216,7 @@
         if (push) history.replaceState(null, "", name === "text" ? "/hub/tools/pdf/" : "/hub/tools/pdf/?tab=merge");
       }
       tabs.forEach((t) => t.addEventListener("click", () => show(t.dataset.tab, true)));
-      // ?tab=merge 또는 레거시 경로로 들어오면 해당 탭
+      // Deep link: ?tab=merge opens the merge tab directly
       const q = new URLSearchParams(location.search).get("tab");
       show(q === "merge" ? "merge" : "text", false);
     })();

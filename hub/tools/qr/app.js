@@ -1,6 +1,6 @@
-// QR 코드 생성 — qrcode-generator (Kazuhiko Arase, MIT). 매트릭스를 직접 SVG/Canvas 로 렌더.
+// QR generator — qrcode-generator (Kazuhiko Arase, MIT). Renders the module matrix directly to SVG / Canvas.
 (function () {
-  // 라이브러리 기본 stringToBytes 는 ASCII(charCodeAt & 0xff) 라 한국어·이모지가 깨짐 → UTF-8 로 교체
+  // The library default stringToBytes is ASCII-only (charCodeAt & 0xff), which corrupts Korean/emoji → use the UTF-8 encoder
   qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
 
   const $ = (id) => document.getElementById(id);
@@ -24,11 +24,11 @@
   let mode = "text"; // text | wifi | vcard
   let lastSvg = "";
 
-  // ---------- 입력 값 → 문자열 ----------
+  // ---------- input value → payload string ----------
   function readText() {
     const v = input.value.trim();
     if (!v) return "";
-    // 스킴 없고 도메인처럼 보이면 https:// 붙임
+    // No scheme but looks like a domain → prepend https://
     if (!/^[a-z][a-z0-9+.-]*:/i.test(v) && /^[\w-]+(\.[\w-]+)+([/?#]|$)/i.test(v)) return "https://" + v;
     return v;
   }
@@ -38,7 +38,7 @@
     const enc = $("wifi-enc").value;
     const hidden = $("wifi-hidden").checked;
     if (!ssid) return "";
-    // ZXing/Android 규약: \ ; , " 만 이스케이프. 콜론(:)은 그대로.
+    // ZXing/Android convention: escape \ ; , " only; leave ":" as is.
     const esc = (s) => s.replace(/([\\;,"])/g, "\\$1");
     return `WIFI:T:${enc};S:${esc(ssid)};P:${esc(pass)};${hidden ? "H:true;" : ""};`;
   }
@@ -63,7 +63,7 @@
     return readText();
   }
 
-  // ---------- QR 생성 ----------
+  // ---------- QR build ----------
   function build() {
     const data = readData();
     btnSvg.disabled = btnPng.disabled = btnCopy.disabled = true;
@@ -84,16 +84,16 @@
       const bg = optBg.value;
       const margin = parseInt(optMargin.value, 10);
       const round = parseFloat(optRound.value); // 0 ~ 0.5
-      const unit = 10; // viewBox 단위
+      const unit = 10; // viewBox units per module
       const size = (n + margin * 2) * unit;
 
-      // 모듈 → path (인접한 칸은 합쳐서 path 하나로 → 파일 작고 선명)
+      // modules → one SVG path (compact file, crisp at any size)
       let d = "";
       for (let y = 0; y < n; y++) {
         for (let x = 0; x < n; x++) {
           if (!qr.isDark(x, y)) continue;
           const px = (x + margin) * unit, py = (y + margin) * unit;
-          // 이웃 검사로 모서리만 둥글게
+          // round only exposed corners (check neighbours)
           const up = y > 0 && qr.isDark(x, y - 1);
           const dn = y < n - 1 && qr.isDark(x, y + 1);
           const lf = x > 0 && qr.isDark(x - 1, y);
@@ -112,7 +112,7 @@
   <path fill="${fg}" d="${d}"/>
 </svg>`;
       preview.innerHTML = lastSvg;
-      // 미리보기 svg 크기 적용
+      // apply preview size to the SVG
       const svg = preview.querySelector("svg");
       svg.setAttribute("width", parseInt(optSize.value, 10));
       svg.setAttribute("height", parseInt(optSize.value, 10));
@@ -127,7 +127,7 @@
     }
   }
 
-  // ---------- 다운로드 ----------
+  // ---------- download ----------
   function download(blob, name) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -180,7 +180,7 @@
       await navigator.clipboard.write([item]);
       status.innerHTML = '<span class="ok">클립보드에 이미지 복사됨</span>';
     } catch (e) {
-      // 폴백: SVG 텍스트 복사
+      // fallback: copy SVG markup as text
       try {
         await navigator.clipboard.writeText(lastSvg);
         status.innerHTML = '<span class="ok">클립보드에 SVG 복사됨 (이미지 복사 미지원)</span>';
@@ -190,7 +190,7 @@
     }
   });
 
-  // ---------- 탭 ----------
+  // ---------- tabs ----------
   tabs.forEach((t) =>
     t.addEventListener("click", () => {
       tabs.forEach((x) => x.classList.toggle("active", x === t));
@@ -200,7 +200,7 @@
     })
   );
 
-  // ---------- 입력 이벤트 ----------
+  // ---------- input events ----------
   let timer = null;
   const debounce = () => {
     clearTimeout(timer);
@@ -212,7 +212,7 @@
   });
   [optEc, optFg, optBg, optMargin, optSize, optRound].forEach((el) => el.addEventListener("input", debounce));
 
-  // ---------- 초기값 ----------
+  // ---------- initial value ----------
   input.value = "https://junhub.dev/hub/";
   build();
 })();

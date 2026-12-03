@@ -1,4 +1,4 @@
-/* jun-hub 공통 스타일 — 허브와 도구가 같은 디자인 토큰을 씀 */
+/* jun-hub shared styles — hub and tools use the same design tokens */
 :root {
   --bg: #0f1115;
   --bg-soft: #171a21;

@@ -1,6 +1,6 @@
-// jun-hub 도구 레지스트리 — 새 도구 추가 시 여기에 한 항목만 더하면 허브에 자동으로 보임
+// jun-hub tool registry — add one entry here and the hub picks it up automatically
 // status: "live" | "soon"
-// 원칙: 파일을 다루고, 브라우저 안에서 끝나는 도구만. 텍스트 몇 글자 변환(Base64 등)은 제외.
+// Rule: tools must handle files and finish in the browser. No Base64/colour-picker style text toys.
 window.JUN_TOOLS = [
   {
     id: "qr",

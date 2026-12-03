@@ -1,6 +1,6 @@
-// PDF 병합 · 자르기 · 순서 · 회전 · 분할 — pdf-lib (MIT). 전부 브라우저 안에서.
+// PDF merge · extract · reorder · rotate · split — pdf-lib (MIT). Everything runs in the browser.
 (function () {
-  const lib = () => PDFLib; // lazy load 뒤 접근
+  const lib = () => PDFLib; // accessed after lazy load
   const $ = (id) => document.getElementById(id);
   const drop = $("m-drop");
   const fileInput = $("m-file-input");
@@ -62,7 +62,7 @@
     done(`${docs.filter((d) => !d.error).length}개 파일 · 총 ${docs.reduce((a, d) => a + (d.pages || 0), 0)}쪽`);
   }
 
-  // ---------- 페이지 범위 파싱: "1-3,5,7-" → [[1,3],[5,5],[7,N]] ----------
+  // ---------- page range parser: "1-3,5,7-" → [[1,3],[5,5],[7,N]] ----------
   function parseRanges(str, n) {
     const out = [];
     for (const part of str.split(/[,;\s]+/).filter(Boolean)) {
@@ -85,7 +85,7 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
 
-  // ---------- 병합 (순서 = 목록 순서, 각 파일의 keepRange 가 있으면 그 쪽만) ----------
+  // ---------- merge (order = list order; per-file keep range is honoured if set) ----------
   async function merge() {
     const ready = docs.filter((d) => d.doc && !d.error);
     if (!ready.length) return;
@@ -120,7 +120,7 @@
     }
   }
 
-  // ---------- 분할 ----------
+  // ---------- split ----------
   async function split() {
     const ready = docs.filter((d) => d.doc && !d.error);
     if (!ready.length) return;
@@ -162,7 +162,7 @@
         }
       }
       if (outputs.length > 1) {
-        // 여러 파일 → ZIP (STORE, 간단 작성기)
+        // multiple outputs → ZIP (STORE, minimal writer)
         const files = [];
         for (let i = 0; i < outputs.length; i++) {
           setBar(0.3 + 0.6 * (i / outputs.length), `분할 중… ${i + 1}/${outputs.length}`);
@@ -186,7 +186,7 @@
     }
   }
 
-  // ---------- 간단 ZIP (method 0 STORE, CRC32) ----------
+  // ---------- minimal ZIP (method 0 STORE, CRC32) ----------
   function crc32(u8) {
     let table = [], c;
     for (let n = 0; n < 256; n++) {
@@ -233,7 +233,7 @@
     return new Blob(parts, { type: "application/zip" });
   }
 
-  // ---------- 목록 UI (순서 변경 · keep 범위 · 회전 · 제거) ----------
+  // ---------- list UI (reorder · keep range · rotate · remove) ----------
   function render() {
     if (!docs.length) {
       list.innerHTML = '<div class="empty">아직 없어.</div>';
@@ -290,7 +290,7 @@
         status.innerHTML = `<span class="ok">${esc(d.name)} 전체 ${r > 0 ? "오른쪽" : "왼쪽"} 90° 회전 적용</span>`;
       })
     );
-    // 드래그 정렬 (HTML5 DnD)
+    // drag to reorder (HTML5 DnD)
     let dragI = null;
     list.querySelectorAll(".doc").forEach((el) => {
       el.draggable = true;
@@ -320,7 +320,7 @@
     optSplitEvery.style.display = optSplitMode.value === "every" ? "" : "none";
   });
 
-  // ---------- 드롭존 ----------
+  // ---------- dropzone ----------
   drop.addEventListener("click", () => fileInput.click());
   drop.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") {

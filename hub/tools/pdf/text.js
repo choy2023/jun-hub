@@ -1,4 +1,4 @@
-// PDF 글자 추출 — pdfjs-dist (텍스트 레이어) + docx (Word 생성). 전부 브라우저 안에서 처리.
+// PDF text extraction — pdfjs-dist (text layer) + docx (Word output). Everything runs in the browser.
 import * as pdfjsLib from "/hub/vendor/pdfjs/pdf.min.mjs";
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
 
@@ -42,9 +42,9 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
     return name.replace(/\.pdf$/i, "");
   }
 
-  // ---- 텍스트 레이어 → 줄 단위 그룹핑 ----
+  // ---- text layer → group items into lines ----
   // pdfjs TextItem: str, transform([a,b,c,d,e,f]) → x=e, y=f, width, height
-  // 같은 줄 = y좌표가 비슷한 아이템들. y 오차 허용치 = 글자 높이의 40%.
+  // Same line = items with similar y. Tolerance = 40% of glyph height.
   function pageToLines(textContent) {
     const items = textContent.items
       .filter((it) => it.str && it.str.length > 0 && !it.str.match(/^\s+$/))
@@ -68,7 +68,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
         line.items.push(it);
       }
     }
-    // 각 줄 내부 x 정렬 후 문자열 조립 (아이템 사이 간격 → 공백)
+    // sort items in the line by x, then join (gap between items → space)
     for (const l of lines) {
       l.items.sort((a, b) => a.x - b.x);
       let s = "";
@@ -88,9 +88,9 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
     return lines.filter((l) => l.text.length > 0);
   }
 
-  // ---- 줄 → 문단 복원 ----
-  // 문단 경계 판단: (1) 세로 간격이 줄높이의 1.5배 이상 (2) 들여쓰기 시작 (3) 글꼴 크기 변화는 무시(단순화)
-  // 하이픈 처리: 줄 끝 "-" + 다음 줄이 소문자로 시작 → 하이픈 제거하고 합침
+  // ---- lines → paragraphs ----
+  // Paragraph break when: (1) vertical gap ≥ 1.5× line height, or (2) the line is indented. Font-size changes are ignored (kept simple).
+  // Hyphenation: trailing "-" + next line starts lowercase → drop the hyphen and join
   function linesToParagraphs(lines, opts) {
     const paras = [];
     let cur = [];
@@ -115,7 +115,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
     }
     push();
 
-    // 문자열 조립
+    // join the line
     return paras.map((pl) => {
       let s = "";
       for (let i = 0; i < pl.length; i++) {
@@ -130,12 +130,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
           s += " " + t;
         }
       }
-      // 같은 줄 안에서 "responsi- ble" 처럼 하이픈 뒤 공백이 들어간 경우도 합침
+      // also join in-line "responsi- ble" (hyphen followed by a space)
       return joinHyphen(s, opts.joinHyphen).replace(/\s+$/g, "");
     });
   }
 
-  // ---- 파일 로드 ----
+  // ---- file loading ----
   async function load(file) {
     reset();
     if (!file || !/\.pdf$/i.test(file.name)) {
@@ -189,7 +189,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
     };
   }
 
-  // 하이픈 뒤 공백 + 소문자 → 하이픈·공백 제거하고 합침 (진짜 하이픈 단어 "well-known" 은 뒤에 공백이 없으니 보존됨)
+  // hyphen + space + lowercase → remove hyphen and space, join (true hyphenated words like "well-known" have no following space, so they survive)
   function joinHyphen(s, on) {
     if (!on) return s.replace(/\u00AD/g, "");
     return s.replace(/[\u00AD-]\s+([a-z\u00e0-\u00ff])/g, "$1").replace(/\u00AD/g, "");
@@ -228,7 +228,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
     }, 1000);
   }
 
-  // ---- Word 생성 ----
+  // ---- Word output ----
   async function toDocx(cur, opts) {
     const { Document, Packer, Paragraph, TextRun, PageBreak } = docx;
     const pages = buildOutput(cur, opts);
@@ -259,12 +259,12 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
       sampleText.textContent = "";
       return;
     }
-    // 실제 TXT 출력과 동일한 논리로 앞 2쪽만 미리보기
+    // preview = first 2 pages through the exact same code path as the TXT output
     const head = toTxt({ ...cur, pages: cur.pages.slice(0, 2) }, opts);
     sampleText.textContent = head.length > 1800 ? head.slice(0, 1800) + "\n…" : head;
   }
 
-  // ---- 이벤트 ----
+  // ---- events ----
   fileInput.addEventListener("change", () => load(fileInput.files[0]));
   drop.addEventListener("dragover", (e) => {
     e.preventDefault();
