@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PDF 글자 추출 · jun-hub</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📄</text></svg>">
+  <link rel="stylesheet" href="/hub/css/style.css">
+  <style>
+    .pane { display: grid; gap: 16px; }
+    @media (min-width: 900px) { .pane { grid-template-columns: 1fr 1fr; align-items: start; } }
+    .label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .dropzone { min-height: 140px; cursor: pointer; }
+    .file-chip { display: inline-block; padding: 6px 10px; border-radius: 6px; background: var(--bg-soft); border: 1px solid var(--border); font-size: 13px; margin-bottom: 10px; word-break: break-all; }
+    .opts { margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .opts summary { cursor: pointer; font-size: 13px; color: var(--text-dim); }
+    .opts label { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin-top: 8px; line-height: 1.4; }
+    .opts input { margin-top: 3px; }
+    .stats { display: flex; gap: 18px; margin-top: 12px; font-size: 13px; flex-wrap: wrap; }
+    .stat-label { color: var(--text-dim); margin-right: 6px; }
+    .stat { font-weight: 600; }
+    pre.output { min-height: 320px; max-height: 70vh; overflow: auto; font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; margin: 0; }
+    .status { font-size: 13px; }
+    .status .ok { color: #4ade80; }
+    .status .err { color: #f87171; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/hub/" class="brand">← jun-hub</a>
+    <div class="row">
+      <span class="badge">PDF 글자 추출</span>
+      <button id="btn-theme" title="테마 전환" class="icon-btn">◐</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1>PDF 글자 추출</h1>
+    <p class="muted">PDF에서 텍스트를 뽑아 <b>TXT</b> 또는 <b>Word(.docx)</b>로 저장. 파일은 브라우저 밖으로 나가지 않아.</p>
+
+    <div class="pane">
+      <div class="card">
+        <div class="label"><span>PDF 파일</span><span class="mono">드래그 · 클릭</span></div>
+        <div id="drop" class="dropzone" title="클릭해서 파일 선택">
+          <div id="preview-empty">
+            <div style="font-size:28px;margin-bottom:6px">📄</div>
+            <div>PDF를 여기에 놓거나 클릭해서 선택</div>
+            <div class="mono" style="font-size:12px;margin-top:6px">텍스트 PDF만 · 스캔 PDF는 OCR 도구로</div>
+          </div>
+          <div id="preview"></div>
+        </div>
+        <input id="file-input" type="file" accept="application/pdf,.pdf" style="display:none">
+
+        <div class="label" style="margin-top:12px"><span>진행</span><span id="pdf-status" class="status"></span></div>
+        <div class="bar" id="pdf-bar"><i></i></div>
+
+        <div class="stats">
+          <div><span class="stat-label">페이지</span><span class="stat" id="stat-pages">–</span></div>
+          <div><span class="stat-label">글자</span><span class="stat" id="stat-chars">–</span></div>
+          <div><span class="stat-label">문단</span><span class="stat" id="stat-paras">–</span></div>
+        </div>
+
+        <details class="opts" open>
+          <summary>옵션</summary>
+          <label><input type="checkbox" id="opt-paragraphs" checked> 문단 복원 — 줄을 문단으로 묶기 (끄면 한 줄씩)</label>
+          <label><input type="checkbox" id="opt-pages" checked> 페이지 구분 — TXT: <code>--- 3쪽 ---</code> · Word: 페이지 나눔</label>
+          <label><input type="checkbox" id="opt-hyphen" checked> 하이픈 합치기 — <code>pro-</code>+<code>gram</code> → <code>program</code></label>
+        </details>
+
+        <div class="row" style="gap:10px; margin-top:16px">
+          <button id="btn-txt" class="primary" disabled>⬇ TXT</button>
+          <button id="btn-docx" class="primary" disabled>⬇ Word (.docx)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label"><span>미리보기</span><span class="mono">첫 쪽 앞부분</span></div>
+        <pre id="sample-text" class="output mono"></pre>
+        <p class="muted" style="font-size:12px;margin-top:10px">
+          텍스트 레이어가 있는 PDF만. 표·이미지·서식은 안 가져오고 글자만.
+          문단 복원은 줄 간격·들여쓰기 기준이라 레이아웃에 따라 달라질 수 있음.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script src="/hub/vendor/docx.iife.js"></script>
+  <script type="module" src="app.js"></script>
+  <script>
+    (function () {
+      const KEY = "jun-theme";
+      const saved = localStorage.getItem(KEY);
+      if (saved) document.documentElement.dataset.theme = saved;
+      document.getElementById("btn-theme").addEventListener("click", () => {
+        const cur = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = cur;
+        localStorage.setItem(KEY, cur);
+      });
+    })();
+  </script>
+</body>
+</html>

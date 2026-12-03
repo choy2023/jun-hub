@@ -11,21 +11,12 @@ window.JUN_TOOLS = [
     icon: "scan"
   },
   {
-    id: "json",
-    name: "JSON 포맷터",
-    desc: "JSON 정렬·압축·유효성 검사. 붙여넣고 바로.",
-    path: "/hub/tools/json/",
+    id: "pdf-text",
+    name: "PDF 글자 추출",
+    desc: "PDF에서 텍스트를 뽑아 TXT 또는 Word(.docx)로 다운로드. 문단·줄바꿈 복원. 파일은 브라우저 밖으로 나가지 않음.",
+    path: "/hub/tools/pdf-text/",
     status: "live",
-    tags: ["json", "format", "validate", "개발"],
-    icon: "braces"
-  },
-  {
-    id: "pdf-to-word",
-    name: "PDF → Word",
-    desc: "PDF 텍스트를 .docx로 변환. 브라우저 안에서 처리.",
-    path: "/hub/tools/pdf-to-word/",
-    status: "soon",
-    tags: ["pdf", "docx", "word", "변환"],
+    tags: ["pdf", "docx", "txt", "변환"],
     icon: "file"
   },
   {
