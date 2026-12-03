@@ -16,6 +16,22 @@
   const btnZip = $("btn-zip");
   const btnClear = $("btn-clear");
 
+  // ---------- HEIC 디코더 lazy load (1.3MB — .heic 파일을 올릴 때만) ----------
+  let heicLoading = null;
+  function loadHeic() {
+    if (typeof heic2any === "function") return Promise.resolve();
+    if (heicLoading) return heicLoading;
+    status.innerHTML = '<span class="muted">HEIC 디코더 불러오는 중… (1.3MB, 처음 한 번)</span>';
+    heicLoading = new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = "/hub/vendor/heic/heic2any.min.js";
+      s.onload = () => res();
+      s.onerror = () => { heicLoading = null; rej(new Error("HEIC 디코더 로드 실패")); };
+      document.head.appendChild(s);
+    });
+    return heicLoading;
+  }
+
   /** @type {{file:File, name:string, w:number, h:number, size:number, blob?:Blob, outW?:number, outH?:number, outSize?:number, error?:string}[]} */
   let items = [];
   let objectUrls = [];
@@ -29,7 +45,7 @@
     let blob = file;
     const isHeic = /\.heic$|\.heif$/i.test(file.name) || file.type === "image/heic" || file.type === "image/heif";
     if (isHeic) {
-      if (typeof heic2any !== "function") throw new Error("HEIC 디코더 없음");
+      await loadHeic();
       const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.95 });
       blob = Array.isArray(out) ? out[0] : out;
     }
