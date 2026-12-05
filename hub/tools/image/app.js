@@ -180,6 +180,11 @@ import { t, onChange as onLangChange } from "/hub/i18n.js";
       return;
     }
     btnZip.disabled = false;
+    // if every file has finished (output blob present), refresh the status line so it follows the UI language
+    const done = items.filter((x) => x.blob).length;
+    if (done === items.length) {
+      status.innerHTML = `<span class="ok">${t("image.status.done", { a: done, b: items.filter((x) => !x.error).length }, "Processed {a}/{b}")}</span>`;
+    }
     btnClear.disabled = false;
     list.innerHTML = items
       .map((it, i) => {

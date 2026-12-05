@@ -65,6 +65,13 @@ import { t, onChange as onLangChange } from "/hub/i18n.js";
   }
 
   // ---------- QR build ----------
+  // qrcode-generator throws plain strings ("code length overflow") — normalise to a readable, localised message.
+  const htmlEsc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function qrError(e) {
+    const msg = String((e && e.message) || e || "");
+    if (/overflow|too long/i.test(msg)) return t("qr.err.tooLong", null, "Content is too long for a QR code. Lower the error-correction level or shorten it.");
+    return msg || t("common.failed", null, "Failed");
+  }
   function build() {
     const data = readData();
     btnSvg.disabled = btnPng.disabled = btnCopy.disabled = true;
@@ -122,7 +129,7 @@ import { t, onChange as onLangChange } from "/hub/i18n.js";
       statEc.textContent = `${ec} · ${{ L: "7%", M: "15%", Q: "25%", H: "30%" }[ec]}`;
       btnSvg.disabled = btnPng.disabled = btnCopy.disabled = false;
     } catch (e) {
-      status.innerHTML = `<span class="err">${e.message}</span>`;
+      status.innerHTML = `<span class="err">${htmlEsc(qrError(e))}</span>`;
       preview.innerHTML = "";
       lastSvg = "";
     }
