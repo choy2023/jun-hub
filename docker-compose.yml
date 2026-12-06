@@ -7,3 +7,11 @@ services:
       - "127.0.0.1:8080:80"
     environment:
       - NGINX_ENTRYPOINT_QUIET_LOGS=1
+    networks:
+      - default
+      - jun-edge   # shared with jun-base so nginx can proxy /base/ to base-api by name
+
+networks:
+  jun-edge:
+    external: true
+    name: jun-edge
