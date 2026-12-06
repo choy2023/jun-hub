@@ -1,4 +1,4 @@
-// PDF text extraction — pdfjs-dist (text layer) + docx (Word output). Everything runs in the browser.
+// PDF text extraction, pdfjs-dist (text layer) + docx (Word output). Everything runs in the browser.
 import { t } from "/hub/i18n.js";
 import * as pdfjsLib from "/hub/vendor/pdfjs/pdf.min.mjs";
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
@@ -30,7 +30,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
   function reset() {
     current = null;
     btnTxt.disabled = btnDocx.disabled = true;
-    statPages.textContent = statChars.textContent = statParas.textContent = "–";
+    statPages.textContent = statChars.textContent = statParas.textContent = "-";
     renderSample(null);
     preview.innerHTML = "";
     document.getElementById("preview-empty").style.display = "";
@@ -164,7 +164,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/hub/vendor/pdfjs/pdf.worker.min.mjs";
       }
       doc.destroy();
       if (totalChars === 0) {
-        setStatus("err", t("pdf.text.status.scanned", null, "No text layer — this looks like a scanned PDF"));
+        setStatus("err", t("pdf.text.status.scanned", null, "No text layer, this looks like a scanned PDF"));
         return;
       }
       current = { name: file.name, pages, totalChars, emptyPages };

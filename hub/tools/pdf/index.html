@@ -99,16 +99,16 @@
           <div class="bar" id="pdf-bar"><i></i></div>
 
           <div class="stats">
-            <div><span class="stat-label" data-i18n="pdf.text.stat.pages">Pages</span><span class="stat" id="stat-pages">–</span></div>
-            <div><span class="stat-label" data-i18n="pdf.text.stat.chars">Chars</span><span class="stat" id="stat-chars">–</span></div>
-            <div><span class="stat-label" data-i18n="pdf.text.stat.paras">Paragraphs</span><span class="stat" id="stat-paras">–</span></div>
+            <div><span class="stat-label" data-i18n="pdf.text.stat.pages">Pages</span><span class="stat" id="stat-pages">-</span></div>
+            <div><span class="stat-label" data-i18n="pdf.text.stat.chars">Chars</span><span class="stat" id="stat-chars">-</span></div>
+            <div><span class="stat-label" data-i18n="pdf.text.stat.paras">Paragraphs</span><span class="stat" id="stat-paras">-</span></div>
           </div>
 
           <details class="opts" open>
             <summary data-i18n="pdf.text.opt.title">Options</summary>
-            <label><input type="checkbox" id="opt-paragraphs" checked> <span data-i18n="pdf.text.opt.paragraphs">Rebuild paragraphs — group lines into paragraphs (off = one line each)</span></label>
-            <label><input type="checkbox" id="opt-pages" checked> <span data-i18n-html="pdf.text.opt.pages">Mark pages — TXT: <code>--- page 3 ---</code> · Word: page break</span></label>
-            <label><input type="checkbox" id="opt-hyphen" checked> <span data-i18n-html="pdf.text.opt.hyphen">Join hyphenation — <code>pro-</code>+<code>gram</code> → <code>program</code></span></label>
+            <label><input type="checkbox" id="opt-paragraphs" checked> <span data-i18n="pdf.text.opt.paragraphs">Rebuild paragraphs, group lines into paragraphs (off = one line each)</span></label>
+            <label><input type="checkbox" id="opt-pages" checked> <span data-i18n-html="pdf.text.opt.pages">Mark pages, TXT: <code>--- page 3 ---</code> · Word: page break</span></label>
+            <label><input type="checkbox" id="opt-hyphen" checked> <span data-i18n-html="pdf.text.opt.hyphen">Join hyphenation, <code>pro-</code>+<code>gram</code> → <code>program</code></span></label>
           </details>
 
           <div class="row" style="gap:10px; margin-top:16px">
@@ -122,7 +122,7 @@
           <div class="label"><span data-i18n="pdf.text.preview.label">Preview</span><span class="mono" data-i18n="pdf.text.preview.hint">start of first page</span></div>
           <pre id="sample-text" class="output mono"></pre>
           <p class="muted" style="font-size:12px;margin-top:10px" data-i18n="pdf.text.preview.note">
-            Text-layer PDFs only. Tables, images and formatting are not captured — just the characters. Paragraph detection uses line spacing and indentation, so results vary by layout.
+            Text-layer PDFs only. Tables, images and formatting are not captured, just the characters. Paragraph detection uses line spacing and indentation, so results vary by layout.
           </p>
         </div>
       </div>

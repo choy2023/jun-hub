@@ -1,4 +1,4 @@
-/* jun-hub shared styles — hub and tools use the same design tokens */
+/* jun-hub shared styles, hub and tools use the same design tokens */
 :root {
   --bg: #0f1115;
   --bg-soft: #171a21;
@@ -157,3 +157,7 @@ progress-bar, .bar {
 .lang-sw-btn:hover { color: var(--text); background: var(--bg); border-color: transparent; }
 .lang-sw-btn[aria-pressed="true"] { color: var(--text); background: var(--bg); font-weight: 600; }
 .lang-sw-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* cross-link to jun-base (the server-backed sibling) */
+.topnav a { color: var(--text-dim); text-decoration: none; font-size: 14px; margin-right: 10px; }
+.topnav a:hover { color: var(--text); }

@@ -1,4 +1,4 @@
-// QR generator — qrcode-generator (Kazuhiko Arase, MIT). Renders the module matrix directly to SVG / Canvas.
+// QR generator, qrcode-generator (Kazuhiko Arase, MIT). Renders the module matrix directly to SVG / Canvas.
 import { t, onChange as onLangChange } from "/hub/i18n.js";
 (function () {
   // The library default stringToBytes is ASCII-only (charCodeAt & 0xff), which corrupts Korean/emoji → use the UTF-8 encoder
@@ -65,7 +65,7 @@ import { t, onChange as onLangChange } from "/hub/i18n.js";
   }
 
   // ---------- QR build ----------
-  // qrcode-generator throws plain strings ("code length overflow") — normalise to a readable, localised message.
+  // qrcode-generator throws plain strings ("code length overflow"), normalise to a readable, localised message.
   const htmlEsc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   function qrError(e) {
     const msg = String((e && e.message) || e || "");
@@ -78,7 +78,7 @@ import { t, onChange as onLangChange } from "/hub/i18n.js";
     if (!data) {
       preview.innerHTML = "";
       status.innerHTML = `<span class="muted">${t("qr.status.waiting", null, "Waiting for input")}</span>`;
-      statSize.textContent = statEc.textContent = "–";
+      statSize.textContent = statEc.textContent = "-";
       lastSvg = "";
       return;
     }

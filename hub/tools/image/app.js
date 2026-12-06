@@ -1,4 +1,4 @@
-// Image resize · compress · convert — Canvas API. HEIC/HEIF is decode-only via heic2any (wasm).
+// Image resize · compress · convert, Canvas API. HEIC/HEIF is decode-only via heic2any (wasm).
 import { t, onChange as onLangChange } from "/hub/i18n.js";
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -17,7 +17,7 @@ import { t, onChange as onLangChange } from "/hub/i18n.js";
   const btnZip = $("btn-zip");
   const btnClear = $("btn-clear");
 
-  // ---------- HEIC decoder, lazy-loaded (1.3MB — only when a .heic file is dropped) ----------
+  // ---------- HEIC decoder, lazy-loaded (1.3MB, only when a .heic file is dropped) ----------
   let heicLoading = null;
   function loadHeic() {
     if (typeof heic2any === "function") return Promise.resolve();
@@ -100,7 +100,7 @@ import { t, onChange as onLangChange } from "/hub/i18n.js";
   }
   async function processAll() {
     const fmt = optFmt.value;
-    const q = Math.min(1, Math.max(0, parseFloat(optQ.value) / 100)); // slider is %, toBlob wants 0–1
+    const q = Math.min(1, Math.max(0, parseFloat(optQ.value) / 100)); // slider is %, toBlob wants 0-1
     let done = 0;
     for (const it of items) {
       if (it.error || !it.w || !it.img) continue;
@@ -158,7 +158,7 @@ import { t, onChange as onLangChange } from "/hub/i18n.js";
 
   // ---------- render ----------
   function fmtBytes(n) {
-    if (n == null) return "–";
+    if (n == null) return "-";
     if (n < 1024) return n + " B";
     if (n < 1024 * 1024) return (n / 1024).toFixed(0) + " KB";
     return (n / 1024 / 1024).toFixed(2) + " MB";
@@ -240,7 +240,7 @@ import { t, onChange as onLangChange } from "/hub/i18n.js";
     return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   }
 
-  // ---------- ZIP (batch) — minimal STORE-only ZIP writer ----------
+  // ---------- ZIP (batch), minimal STORE-only ZIP writer ----------
   // Standard ZIP (method 0, CRC32). Enough to bundle a few files without a library.
   function crc32(buf) {
     let c, table = [];

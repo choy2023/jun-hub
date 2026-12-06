@@ -1,4 +1,4 @@
-// PDF merge · extract · reorder · rotate · split — pdf-lib (MIT). Everything runs in the browser.
+// PDF merge · extract · reorder · rotate · split, pdf-lib (MIT). Everything runs in the browser.
 import { t, onChange as onLangChange } from "/hub/i18n.js";
 (function () {
   const lib = () => PDFLib; // accessed after lazy load
@@ -19,7 +19,7 @@ import { t, onChange as onLangChange } from "/hub/i18n.js";
   let docs = [];
 
   function fmtBytes(n) {
-    if (n == null) return "–";
+    if (n == null) return "-";
     if (n < 1024) return n + " B";
     if (n < 1024 * 1024) return (n / 1024).toFixed(0) + " KB";
     return (n / 1024 / 1024).toFixed(2) + " MB";
@@ -71,7 +71,7 @@ import { t, onChange as onLangChange } from "/hub/i18n.js";
       if (!m) throw new Error(t("pdf.merge.err.range", { s: part }, 'Cannot parse range: "{s}"'));
       let a = m[1] ? +m[1] : 1;
       let b = m[2] ? +m[2] : m[1] ? +m[1] : n;
-      if (a < 1 || b > n || a > b) throw new Error(t("pdf.merge.err.over", { s: part, n }, 'Out of range: "{s}" (1–{n})'));
+      if (a < 1 || b > n || a > b) throw new Error(t("pdf.merge.err.over", { s: part, n }, 'Out of range: "{s}" (1-{n})'));
       out.push([a, b]);
     }
     return out;
@@ -255,7 +255,7 @@ import { t, onChange as onLangChange } from "/hub/i18n.js";
             <div class="doc-name">${esc(d.name)}</div>
             <div class="doc-meta">${t("pdf.merge.doc.pages", { n: d.pages }, "{n}p")} · ${fmtBytes(d.size)}</div>
             <div class="keep-row" ${d.open ? "" : "style=\"display:none\""}>
-              <input class="keep" data-i="${i}" placeholder="${t("pdf.merge.doc.keep.ph", null, "Pages to keep (e.g. 1-3,5) — empty = all")}">
+              <input class="keep" data-i="${i}" placeholder="${t("pdf.merge.doc.keep.ph", null, "Pages to keep (e.g. 1-3,5), empty = all")}">
               <button class="rot" data-i="${i}" data-r="-90" title="${t("pdf.merge.doc.rotL", null, "Rotate left 90°")}">↺</button>
               <button class="rot" data-i="${i}" data-r="90" title="${t("pdf.merge.doc.rotR", null, "Rotate right 90°")}">↻</button>
             </div>

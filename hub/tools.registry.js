@@ -1,7 +1,7 @@
-// jun-hub tool registry — add one entry here and the hub picks it up automatically.
+// jun-hub tool registry, add one entry here and the hub picks it up automatically.
 // Rule: tools must handle files and finish in the browser. No Base64/colour-picker style text toys.
 //
-// name/desc are { en, ko, ja } — English is the source of truth; other languages may lag and fall back.
+// name/desc are { en, ko, ja }, English is the source of truth; other languages may lag and fall back.
 // tags are lowercase search hooks (searched in every language, so include both scripts when useful).
 
 window.JUN_TOOLS = [

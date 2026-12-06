@@ -1,4 +1,4 @@
-// jun-hub shell — React 18 (UMD global) + htm (ESM import), no build step
+// jun-hub shell, React 18 (UMD global) + htm (ESM import), no build step
 import htm from "./vendor/htm.module.js";
 import { t, init as i18nInit, onChange as onLangChange, getLang, switcher } from "/hub/i18n.js";
 const { useState, useEffect, useMemo, useCallback, useRef } = React;
@@ -136,6 +136,9 @@ function Hub() {
           <span>jun-hub</span>
           <small>${VERSION}</small>
         </a>
+        <nav className="topnav">
+          <a href="/base/" title="jun-base, server-backed tools">jun-base</a>
+        </nav>
         <div className="row">
           <${LangSwitcher} />
           <a href="https://github.com/choy2023/jun-hub" target="_blank" rel="noopener" title="GitHub" style=${{ width: 20, height: 20, display: "inline-flex", color: "var(--text-dim)" }}>${ICONS.github}</a>
@@ -151,7 +154,7 @@ function Hub() {
             ${t("hero.title", null, "Tools that finish in your browser")}
           </h1>
           <p className="muted" style=${{ margin: 0, fontSize: 16, maxWidth: 640 }}>
-            ${t("hero.sub", null, "Your files never leave the browser. No framework, no build step — just HTML and JavaScript.")}
+            ${t("hero.sub", null, "Your files never leave the browser. No framework, no build step, just HTML and JavaScript.")}
           </p>
           <div className="row" style=${{ marginTop: 14, gap: 8 }}>
             <span className="badge">${liveCount}/${tools.length} live</span>
@@ -186,7 +189,7 @@ function Hub() {
         ${visible.length === 0 && html`
           <div className="empty muted" style=${{ textAlign: "center", marginTop: 20, padding: 20, border: "1px dashed var(--border)", borderRadius: 12 }}>
             ${filter === "soon"
-              ? t("empty.soon", null, "Nothing in the pipeline right now — everything is live.")
+              ? t("empty.soon", null, "Nothing in the pipeline right now, everything is live.")
               : t("empty.search", { q: query }, 'No results for "{q}"').replace("{q}", query)}
           </div>
         `}
@@ -194,7 +197,7 @@ function Hub() {
         <footer className="muted" style=${{ marginTop: 48, fontSize: 13, display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
           <span>${t("footer.stack", null, "HTML · vanilla JS · React (hub only) · 7 dependencies, 0 builds")}</span>
           <span>
-            <a href="/hub/tools/pdf/">PDF</a> · <a href="/hub/tools/qr/">QR</a> · <a href="/hub/tools/image/">${t("footer.image", null, "Image")}</a> · <a href="/">CV</a>
+            <a href="/hub/tools/pdf/">PDF</a> · <a href="/hub/tools/qr/">QR</a> · <a href="/hub/tools/image/">${t("footer.image", null, "Image")}</a> · <a href="/base/">jun-base</a> · <a href="/">CV</a>
           </span>
         </footer>
       </main>
